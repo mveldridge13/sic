@@ -7,16 +7,17 @@ import type MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import type { ComponentProps } from 'react';
 
 export type HelpGuide = {
-  href: '/help/create-group' | '/help/scan-receipt';
+  href: '/help/create-group' | '/help/join-group' | '/help/scan-receipt';
   icon: ComponentProps<typeof MaterialIcons>['name'];
   title: string;
   detail: string;
   words: string;
 };
 
-export const HELP_CATEGORIES: { title: string; guides: HelpGuide[] }[] = [
+export const HELP_CATEGORIES: { title: string; icon: HelpGuide['icon']; guides: HelpGuide[] }[] = [
   {
     title: 'Groups',
+    icon: 'groups',
     guides: [
       {
         href: '/help/create-group',
@@ -26,10 +27,19 @@ export const HELP_CATEGORIES: { title: string; guides: HelpGuide[] }[] = [
         words:
           'new group make start trip home housemates family dining other who’s in people friends add someone new contacts type a name name call it currency change create invite link share',
       },
+      {
+        href: '/help/join-group',
+        icon: 'link',
+        title: 'Join a group',
+        detail: '2 ways · about 1 minute',
+        words:
+          'join invite invited link code paste open in the app continue in browser create account sign up sign in expired fresh new invite added by name copy',
+      },
     ],
   },
   {
     title: 'Receipt scanning',
+    icon: 'photo-camera',
     guides: [
       {
         href: '/help/scan-receipt',
