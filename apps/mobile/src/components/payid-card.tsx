@@ -2,6 +2,7 @@ import { centsToDecimalString, copyablePayId, formatPayId, formatMoney, PAYID_TY
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { copyText } from '@/lib/clipboard';
 import type { PayId } from '@/lib/data';
 import { brand, radius, space, useColors } from '@/theme';
@@ -100,7 +101,7 @@ export function PayIdCard({ name, payId, amount }: { name: string; payId: PayId;
       <Text variant="caption" muted>
         {payId.accountName
           ? `Their bank should show the name “${payId.accountName}”. Check it matches before you pay.`
-          : 'Check the name your bank shows matches before you pay. sic doesn’t verify PayIDs.'}
+          : <>Check the name your bank shows matches before you pay. <SicName /> doesn’t verify PayIDs.</>}
       </Text>
     </Card>
   );

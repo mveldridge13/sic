@@ -253,7 +253,7 @@
     foot.hidden = false;
     foot.innerHTML = 'This is a view-only link to your part of ' + esc(v.group.name) + '. Don’t share it: anyone with it can see this page.' +
       '<br><br>Want to add expenses too? Ask ' + esc(first(v.owner) || 'the group') + ' to invite you to <span class="sic">sic<span class="sic-dot">.</span></span>' +
-      ' Everything here comes with you. · <a href="/">About sic.</a>';
+      ' Everything here comes with you. · <a href="/">About <span class="sic">sic<span class="sic-dot">.</span></span></a>';
 
     main.querySelectorAll('button.copy').forEach(function (btn) {
       btn.addEventListener('click', function () {

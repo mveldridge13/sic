@@ -2,6 +2,7 @@ import { formatMoney } from '@tally/shared';
 import { router } from 'expo-router';
 import { Alert, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { CardText, Gutter, HeroScreen, QuickAction, SectionTitle, StatRow, TotalPill, useCardInk } from '@/components/dashboard';
 import { SyncNotice } from '@/components/sync-notice';
 import { Avatar, Card, Divider, Notice, Text } from '@/components/ui';
@@ -220,7 +221,7 @@ export function PaymentDetail({ id, embedded = false, onGone }: { id: string; em
             </View>
           </Card>
           <Text variant="caption" muted>
-            sic records payments made in cash or another app; it doesn’t move money itself. Correct it if the amount or note is wrong;
+            <SicName /> records payments made in cash or another app; it doesn’t move money itself. Correct it if the amount or note is wrong;
             undo it only if it was recorded by mistake.
           </Text>
         </Gutter>

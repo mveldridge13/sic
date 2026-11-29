@@ -2,6 +2,7 @@ import { Contact, requestPermissionsAsync } from 'expo-contacts';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { brand, radius, space, useColors } from '@/theme';
 import { Field, LinkButton, Notice, Text } from './ui';
 
@@ -96,7 +97,7 @@ export function ContactNameField({
         />
         {denied === 'settings' ? (
           <Notice tone="info">
-            Contacts access is turned off for sic. Type the name, or turn it on in Settings to pick from your contacts.
+            Contacts access is turned off for <SicName /> Type the name, or turn it on in Settings to pick from your contacts.
           </Notice>
         ) : denied === 'ask-again' ? (
           <Notice tone="info">No problem. Type the name instead, or tap “Pick from contacts” to try again.</Notice>

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { ContactNameField, type ContactReach } from '@/components/contact-name-field';
 import { Gutter, HeaderMenuButton, HeroScreen, SectionTitle } from '@/components/dashboard';
 import { balanceSentence, FloatingButton, GROUP_ICONS, MenuRow, Sheet } from '@/components/friendly';
@@ -510,7 +511,7 @@ export function GroupDetail({ id, embedded = false, onGone }: { id: string; embe
             <View style={{ gap: 2 }}>
               <Text variant="heading">Add by name</Text>
               <Text variant="caption" muted>
-                For someone without sic yet. Invite them later and they keep their history.
+                For someone without <SicName /> yet. Invite them later and they keep their history.
               </Text>
             </View>
             <ContactNameField value={guestName} onChange={setGuestName} onContact={setGuestReach} onSubmit={addGuestNow} />

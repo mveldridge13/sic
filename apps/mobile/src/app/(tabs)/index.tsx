@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Logo } from '@/components/brand';
+import { Logo, SicName } from '@/components/brand';
 import { NotificationBell } from '@/components/notification-bell';
 import { FlippingSummaryCard } from '@/components/summary-flip';
 import { CardText, Gutter, HeroScreen, StatRow, TotalPill, usePosition } from '@/components/dashboard';
@@ -168,7 +168,11 @@ export default function HomeScreen() {
       <HeroScreen
         nav="tab"
         title={`${greeting()}, ${firstName(me) || 'there'} 👋`}
-        subtitle={hasGroups ? 'Here’s where you stand with your groups.' : 'Welcome to sic.'}
+        subtitleNode={
+          <Text variant="body" muted numberOfLines={2}>
+            {hasGroups ? 'Here’s where you stand with your groups.' : <>Welcome to <SicName /></>}
+          </Text>
+        }
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <NotificationBell />

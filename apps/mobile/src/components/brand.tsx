@@ -36,12 +36,13 @@ export function Logo({ width = 96, tone }: { width?: number; tone?: 'dark' | 'li
 
 /**
  * The name written as the brand, "sic." with the red full stop, for use inside a line of text: it
- * takes the size and colour of the text around it. Put it in place of the word "sic" (no extra full
+ * takes the size of the text around it, in the brand purple (as on the website). Put it in place of the word "sic" (no extra full
  * stop after it).
  */
 export function SicName() {
+  const c = useColors();
   return (
-    <RNText style={{ fontWeight: '800' }} accessibilityLabel="sic">
+    <RNText style={{ fontWeight: '800', color: c.primary }} accessibilityLabel="sic">
       sic<RNText style={{ color: brand.slash }}>.</RNText>
     </RNText>
   );
@@ -111,7 +112,7 @@ export function AuthShell({
   useLightStatusBar();
   const { width } = useWindowDimensions();
   const inviteNotice = pendingInvite ? (
-    <Notice tone="info">You’ve been invited to a group. Create your account and you’ll be added straight away. Already on sic? Sign in instead.</Notice>
+    <Notice tone="info">You’ve been invited to a group. Create your account and you’ll be added straight away. Already on <SicName />? Sign in instead.</Notice>
   ) : null;
 
   // A browser on a computer: the form sits in a card in the middle of the purple page instead of

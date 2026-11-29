@@ -280,7 +280,7 @@ export default function ProfileScreen() {
               {editing === 'payid' ? (
                 <View style={{ gap: space.md, paddingBottom: space.lg }}>
                   <Text variant="caption" muted>
-                    Only shared in AUD groups you own: members see it so they can copy it into their banking app to pay you back. sic
+                    Only shared in AUD groups you own: members see it so they can copy it into their banking app to pay you back. <SicName />
                     never moves money.
                   </Text>
                   <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -420,7 +420,7 @@ export default function ProfileScreen() {
                 {editing === 'receipts' ? (
                   <View style={{ gap: space.md, paddingBottom: space.lg }}>
                     <Text variant="caption" muted>
-                      To read a receipt, sic sends the photo to Anthropic, the company that makes the Claude AI, outside Australia.
+                      To read a receipt, <SicName /> sends the photo to Anthropic, the company that makes the Claude AI, outside Australia.
                       Only the photo is sent, not your name, email or group. Off means nothing is sent and Scan receipt is hidden.
                     </Text>
                     <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -460,7 +460,7 @@ export default function ProfileScreen() {
           </Card>
           <Button kind="secondary" label="Sign out" onPress={signOut} />
           <Text variant="caption" muted style={{ textAlign: 'center', color: c.textMuted }}>
-            sic. · sharing is caring
+            <SicName /> · sharing is caring
           </Text>
         </Gutter>
       </View>

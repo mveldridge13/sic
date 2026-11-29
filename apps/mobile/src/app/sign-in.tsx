@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View, type TextInputInstance } from 'react-native';
 
-import { AuthShell } from '@/components/brand';
+import { AuthShell, SicName } from '@/components/brand';
 import { Button, Field, LinkButton, Notice, Text } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { space, useColors } from '@/theme';
@@ -46,7 +46,7 @@ export default function SignInScreen() {
       footer={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
           <Text variant="body" muted>
-            New to sic?
+            New to <SicName />?
           </Text>
           <LinkButton label="Create an account" onPress={() => router.replace('/sign-up')} />
         </View>

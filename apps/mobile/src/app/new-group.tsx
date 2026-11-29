@@ -7,6 +7,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SicName } from '@/components/brand';
 import { pickContact } from '@/components/contact-name-field';
 import { HeroIconButton } from '@/components/dashboard';
 import { Bouncy, buzz, Confetti, SpringIn } from '@/components/fun';
@@ -479,7 +480,7 @@ export default function NewGroupScreen() {
         {adding ? (
           <View style={{ gap: space.sm }}>
             {contactsOff === 'settings' ? (
-              <Notice tone="info">Contacts access is turned off for sic. Type the name, or turn it on in Settings to pick from your contacts.</Notice>
+              <Notice tone="info">Contacts access is turned off for <SicName /> Type the name, or turn it on in Settings to pick from your contacts.</Notice>
             ) : null}
             <Pressable
               accessibilityRole="button"

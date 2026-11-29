@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { Gutter, HeroScreen, SectionTitle } from '@/components/dashboard';
 import { Sheet } from '@/components/friendly';
 import { Calendar, shortDate, todayDate } from '@/components/recurring';
@@ -99,7 +100,11 @@ export default function ExportScreen() {
   }
 
   return (
-    <HeroScreen nav="back" title="Export your data" subtitle="A spreadsheet (CSV) of what you can see in sic.">
+    <HeroScreen nav="back" title="Export your data" subtitleNode={
+        <Text variant="body" muted>
+          A spreadsheet (CSV) of what you can see in <SicName />
+        </Text>
+      }>
       <Stack.Screen options={{ headerShown: false }} />
       <View style={{ gap: space.md }}>
         <SectionTitle title="Groups" />
@@ -163,7 +168,7 @@ export default function ExportScreen() {
 
       <Gutter>
         <View style={{ gap: space.md }}>
-          {!canExport() ? <Notice tone="info">Update sic to export your data.</Notice> : null}
+          {!canExport() ? <Notice tone="info">Update <SicName /> to export your data.</Notice> : null}
           <Button
             label="Export"
             onPress={() => void exportNow()}

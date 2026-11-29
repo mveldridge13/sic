@@ -23,6 +23,10 @@
   header h1 { margin: 12px 0 4px; font-size: 28px; letter-spacing: -0.3px; }
   header p { margin: 0; opacity: .82; }
   main { max-width: 440px; margin: -20px auto 0; padding: 0 16px 40px; }
+  /* "sic." in text: brand purple with the red full stop (white on the purple header). */
+  .sic { color: var(--sage); font-weight: 700; white-space: nowrap; } .sic-dot { color: var(--slash); }
+  header .sic { color: #fff; }
+  @media (prefers-color-scheme: dark) { .sic { color: #E6DDF2; } header .sic { color: #fff; } }
   .card { background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 24px;
     box-shadow: 0 6px 24px rgba(0,0,0,.06); }
   .btn { display: block; width: 100%; text-align: center; text-decoration: none; border: 0; cursor: pointer;
@@ -40,17 +44,17 @@
 <header>
   <img class="logo" src="logo.png" alt="sic.">
   <h1>You're invited</h1>
-  <p>Join the group on sic to split expenses.</p>
+  <p>Join the group on <span class="sic">sic<span class="sic-dot">.</span></span> to split expenses.</p>
 </header>
 <main>
   <div class="card" id="card">
     <a class="btn" id="open" href="#">Open in the app</a>
     <a class="btn secondary" id="web" href="#">Continue in browser</a>
-    <p class="help">Either way, create your account and you'll be added to the group straight away. Already on sic? Sign in instead.</p>
+    <p class="help">Either way, create your account and you'll be added to the group straight away. Already on <span class="sic">sic<span class="sic-dot">.</span></span>? Sign in instead.</p>
     <div class="label">Invite code</div>
     <code id="code"></code>
     <button class="btn secondary" id="copy" type="button">Copy invite code</button>
-    <p class="help">The app didn't open? In sic, go to <strong>Groups → Join group</strong> and paste the code, or use <strong>Continue in browser</strong>.</p>
+    <p class="help">The app didn't open? In <span class="sic">sic<span class="sic-dot">.</span></span>, go to <strong>Groups → Join group</strong> and paste the code, or use <strong>Continue in browser</strong>.</p>
   </div>
 </main>
 <script>

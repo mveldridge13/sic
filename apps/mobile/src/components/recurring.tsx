@@ -7,10 +7,11 @@
  */
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { formatMoney, type Cents } from '@tally/shared';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Pressable, Switch, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { Sheet } from '@/components/friendly';
 import { Bouncy, buzz, expenseEmoji } from '@/components/fun';
 import { Button, Card, Chip, Divider, Text } from '@/components/ui';
@@ -233,7 +234,7 @@ export function wash(hex: string, amount: number) {
 export function recurringSummary(
   f: RecurringForm,
   what: { description: string; amount: Cents | null; currency: string; payer: string; splitLine: string },
-): string {
+): ReactNode {
   const name = what.description.trim() || 'This expense';
   if (!f.on) return `${name} is added once, as usual.`;
   const end =
@@ -241,7 +242,11 @@ export function recurringSummary(
   const from = f.start === todayDate() ? 'starting today' : `from ${shortDate(f.start)}`;
   const heads = f.headsUpDays === 0 ? 'on the day' : headsUpLabel(f.headsUpDays);
   return f.variable
-    ? `${name} comes up ${FREQUENCY_EVERY[f.frequency]} ${from}, ${end}. Each time, sic asks ${what.payer} for the amount and splits it the same way. Everyone hears ${heads}.`
+    ? <>
+        {`${name} comes up ${FREQUENCY_EVERY[f.frequency]} ${from}, ${end}. Each time, `}
+        <SicName />
+        {` asks ${what.payer} for the amount and splits it the same way. Everyone hears ${heads}.`}
+      </>
     : `${name}${what.amount ? ` ${formatMoney(what.amount, what.currency)}` : ''} is added ${FREQUENCY_EVERY[f.frequency]} ${from}, ${end}, paid by ${what.payer} and ${what.splitLine}. Everyone in it hears ${heads}.`;
 }
 
@@ -300,7 +305,7 @@ export function RecurringPanel({
 }: {
   form: RecurringForm;
   onChange: (f: RecurringForm) => void;
-  summary: string;
+  summary: ReactNode;
   editingSchedule?: boolean;
 }) {
   const c = useColors();
@@ -463,7 +468,7 @@ export function RecurringPanel({
             <View style={{ flex: 1, gap: 2 }}>
               <Text variant="heading">Amount changes each time</Text>
               <Text variant="caption" muted>
-                sic asks for it on the day, e.g. power bills
+                <SicName /> asks for it on the day, e.g. power bills
               </Text>
             </View>
             <Switch

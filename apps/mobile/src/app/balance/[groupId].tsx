@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { CardText, Gutter, HeroScreen, SectionTitle, SummaryCard } from '@/components/dashboard';
 import { CountUp } from '@/components/fun';
 import { Bubble, BubbleDays } from '@/components/group-visuals';
@@ -424,7 +425,7 @@ export default function BalanceBreakdownScreen() {
             <>
               <Button label={`Invite ${they} to join`} onPress={inviteGuest} />
               <Text variant="caption" muted>
-                {they} was added by name and doesn’t have a sic account yet. When they accept this invite, everything recorded for them here
+                {they} was added by name and doesn’t have a <SicName /> account yet. When they accept this invite, everything recorded for them here
                 becomes theirs.
               </Text>
               <GuestLinkCard groupId={group.id} groupName={group.name} myRole={group.myRole} guestId={otherId} guestName={they} />

@@ -5,6 +5,7 @@ import { Platform, Pressable, TextInput, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SicName } from '@/components/brand';
 import { Gutter, HeroScreen } from '@/components/dashboard';
 import { Bouncy, buzz, Confetti, MoneyFlow } from '@/components/fun';
 import { SlideToConfirm } from '@/components/slide';
@@ -416,8 +417,8 @@ export default function SettleScreen() {
         )}
         <Text variant="caption" muted style={{ textAlign: 'center' }}>
           {needsConfirm
-            ? `sic never moves money. ${receiver} will be asked to confirm it arrived.`
-            : 'sic never moves money. This just records it.'}
+            ? <><SicName /> never moves money. {receiver} will be asked to confirm it arrived.</>
+            : <><SicName /> never moves money. This just records it.</>}
         </Text>
       </Gutter>
     </HeroScreen>
