@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroGlow, Logo, useLightStatusBar } from '@/components/brand';
@@ -8,6 +8,7 @@ import { Button, LinkButton, Text } from '@/components/ui';
 import { savePendingInvite, usePendingInvite } from '@/lib/pending-invite';
 import { brand, radius, space } from '@/theme';
 import { inviteCodeFrom } from '@/lib/invite';
+import { CONTENT_MAX_WIDTH } from '@/lib/layout';
 
 const onDeepMuted = brand.onDeepMuted;
 
@@ -109,6 +110,8 @@ export default function WelcomeScreen() {
           paddingHorizontal: space.xl,
           justifyContent: 'space-between',
           gap: space.xl,
+          // Unfolded, keep to the same centred column as every other page.
+          ...(Platform.OS !== 'web' ? { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' } : null),
         }}>
         <Logo width={120} tone="light" />
 

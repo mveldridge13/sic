@@ -2,9 +2,10 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { formatPayId, normalisePayId, PAYID_TYPES, type PayIdType } from '@tally/shared';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Alert, Platform, Pressable, View } from 'react-native';
 
+import { SicName } from '@/components/brand';
 import { Gutter, HeroScreen, SectionTitle } from '@/components/dashboard';
 import { Avatar, Button, Card, Chip, Divider, Field, Notice, Text } from '@/components/ui';
 import { useMyEmail, useMyId } from '@/lib/auth';
@@ -17,7 +18,7 @@ import { PRESS_DELAY, brand, space, useColors } from '@/theme';
 import { usePullToRefresh } from '@/lib/pull-to-refresh';
 
 /** A tappable settings row: label on the left, current value and chevron on the right. */
-function SettingRow({ label, value, onPress, danger }: { label: string; value?: string; onPress?: () => void; danger?: boolean }) {
+function SettingRow({ label, value, onPress, danger }: { label: ReactNode; value?: string; onPress?: () => void; danger?: boolean }) {
   const c = useColors();
   return (
     <Pressable
@@ -437,6 +438,21 @@ export default function ProfileScreen() {
                     {setScanConsent.isError ? <Notice>{setScanConsent.error.message}</Notice> : null}
                   </View>
                 ) : null}
+                <Divider />
+              </>
+            ) : null}
+            {/* In-app guides: phone app only for now. */}
+            {Platform.OS !== 'web' ? (
+              <>
+                <SettingRow
+                  label={
+                    <>
+                      How to use <SicName />
+                    </>
+                  }
+                  value="Guides"
+                  onPress={() => router.push('/help')}
+                />
                 <Divider />
               </>
             ) : null}

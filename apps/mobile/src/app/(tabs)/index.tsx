@@ -17,7 +17,6 @@ import { nothingSpent, useMonthSpending, usePaymentsToConfirm, useRecurringDue, 
 import { DueBillCard } from '@/components/recurring';
 import { ConfirmPaymentCard } from '@/components/confirm-payment';
 import { firstName, greeting } from '@/lib/format';
-import { useWidthClass } from '@/lib/layout';
 import { usePullToRefresh } from '@/lib/pull-to-refresh';
 import { useGroupSummaries } from '@/store/hooks';
 import { brand, radius, space, useColors } from '@/theme';
@@ -130,7 +129,6 @@ export default function HomeScreen() {
   const summaries = useGroupSummaries();
   const { data: toConfirm } = usePaymentsToConfirm();
   const { data: dueBills } = useRecurringDue();
-  const wide = useWidthClass() === 'expanded';
 
   const { primary, others, owedTotal, oweTotal } = usePosition(summaries);
   // Groups you were active in this calendar month (made, or had an expense or payment you can
@@ -179,7 +177,6 @@ export default function HomeScreen() {
             </Pressable>
           </View>
         }
-        fullWidth={wide}
         refreshing={pull.refreshing}
         onRefresh={pull.onRefresh}>
         {error ? (

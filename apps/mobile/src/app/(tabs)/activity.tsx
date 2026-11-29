@@ -15,7 +15,6 @@ import { CATEGORIES, categoryById, categoryOf, type CategoryId } from '@/lib/cat
 import { CategoryGrid } from '@/components/category-grid';
 import { matchesSearch } from '@/lib/search';
 import { dayLabel } from '@/lib/format';
-import { useWidthClass } from '@/lib/layout';
 import { useActivity, type ActivityItem } from '@/store/hooks';
 import { brand, radius, space, type, useColors, type Colors } from '@/theme';
 import { usePullToRefresh } from '@/lib/pull-to-refresh';
@@ -106,8 +105,6 @@ export default function ActivityScreen() {
   const toggle = (k: Exclude<Kind, 'all'>) => setKind((cur) => (cur === k ? 'all' : k));
   const pickedGroup = groupId === 'all' ? undefined : data.groups.find((g) => g.id === groupId);
   const groupName = pickedGroup?.name ?? 'All groups';
-  // Unfolded (expanded width): one full-width page.
-  const wide = useWidthClass() === 'expanded';
 
   // This month's figures, in the currency you use most.
   const month = useMemo(() => {
@@ -438,7 +435,6 @@ export default function ActivityScreen() {
         }
         card={searching ? undefined : card}
         cardTone="light"
-        fullWidth={wide}
         refreshing={pull.refreshing}
         onRefresh={pull.onRefresh}>
         {body}

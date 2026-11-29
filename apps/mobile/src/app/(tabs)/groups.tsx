@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useMemo, useState, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Logo } from '@/components/brand';
@@ -11,7 +11,6 @@ import { Bouncy, buzz } from '@/components/fun';
 import { Button, Card, Field, Notice, Text } from '@/components/ui';
 import { inviteCodeFrom } from '@/lib/invite';
 import { useTallyData } from '@/lib/data';
-import { useWidthClass } from '@/lib/layout';
 import { useGroupSummaries } from '@/store/hooks';
 import { brand, radius, space, useColors } from '@/theme';
 import { usePullToRefresh } from '@/lib/pull-to-refresh';
@@ -82,9 +81,6 @@ export default function GroupsScreen() {
     closeJoin();
     router.push(`/invite/${token}`);
   };
-  // Unfolded (expanded width): one full-width page; group cards two per row.
-  // Two cards a row only on the Fold's unfolded screen; in a browser the page is a centred column.
-  const wide = useWidthClass() === 'expanded' && Platform.OS !== 'web';
 
   // Most recent expense or payment per group, for "2h ago" and sorting.
   const lastActivity = useMemo(() => {
@@ -135,9 +131,9 @@ export default function GroupsScreen() {
   const putAway = sectioned ? visible.filter((s) => !s.group.closedAt && s.group.hiddenByMe) : [];
   const active = sectioned ? visible.filter((s) => !s.group.closedAt && !s.group.hiddenByMe) : visible;
   const grid = (list: typeof visible) => (
-    <View style={{ flexDirection: wide ? 'row' : 'column', flexWrap: 'wrap', gap: space.md }}>
+    <View style={{ gap: space.md }}>
       {list.map((s) => (
-        <View key={s.group.id} style={{ width: wide ? '48.8%' : '100%' }}>
+        <View key={s.group.id}>
           <GroupListCard summary={s} lastActivity={lastActivity.get(s.group.id)} expenseCount={expenseCounts.get(s.group.id) ?? 0} />
         </View>
       ))}
@@ -221,7 +217,6 @@ export default function GroupsScreen() {
         }
         card={card}
         cardTone="light"
-        fullWidth={wide}
         refreshing={pull.refreshing}
         onRefresh={pull.onRefresh}>
         {body}

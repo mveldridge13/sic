@@ -55,7 +55,8 @@ export function HeroScreen({
 }: {
   nav: NavMode;
   eyebrow?: string;
-  title: string;
+  /** Usually plain text; a node when it holds the brand name (SicName). */
+  title: ReactNode;
   subtitle?: string;
   /** Replaces `subtitle` when the line needs more than text (a total that counts up). */
   subtitleNode?: ReactNode;
@@ -88,11 +89,11 @@ export function HeroScreen({
   // column there; full width is only for the Fold's unfolded screen.
   const capped = !fullWidth || Platform.OS === 'web';
   const { width: windowWidth } = useWindowDimensions();
-  // In a browser, pages beside the side rail are nudged left by half the rail, so every page (and
-  // every slide-up panel) shares the window's centre line; otherwise moving from Home to Add expense
+  // Pages beside the side rail (a browser, the unfolded Fold) are nudged left by half the rail, so
+  // every page (and every slide-up panel) shares the window's centre line; otherwise moving from Home to Add expense
   // jumps sideways. Only when there's room, so the column never runs under the rail.
   const shift =
-    Platform.OS === 'web' && rail && nav === 'tab' && windowWidth >= CONTENT_MAX_WIDTH + 2 * NAV_RAIL_WIDTH + 2 * space.lg
+    rail && nav === 'tab' && windowWidth >= CONTENT_MAX_WIDTH + 2 * NAV_RAIL_WIDTH + 2 * space.lg
       ? (NAV_RAIL_SIDE === 'right' ? 1 : -1) * (NAV_RAIL_WIDTH / 2)
       : 0;
   const column = {

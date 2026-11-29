@@ -11,6 +11,7 @@ import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring, wi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brand, groupColor, radius, space, useColors } from '@/theme';
+import { CONTENT_MAX_WIDTH } from '@/lib/layout';
 import { Text } from './ui';
 
 /** Emoji choices offered for a group. Any single emoji works; these are the quick picks. */
@@ -167,8 +168,11 @@ function SheetBody({
         style={[
           {
             ...(fullHeight ? { height: '88%' } : { maxHeight: '88%' }),
-            // In a browser the window can be very wide: keep the panel phone-width, centred.
-            ...(Platform.OS === 'web' ? { width: '100%', maxWidth: 560, alignSelf: 'center' } : null),
+            // On a wide screen keep the panel centred: phone-width in a browser, and as wide as the
+            // cards on the unfolded Fold, so it lines up with the page behind it.
+            width: '100%',
+            maxWidth: Platform.OS === 'web' ? 560 : CONTENT_MAX_WIDTH - 2 * space.lg,
+            alignSelf: 'center',
             backgroundColor: c.bg,
             borderTopLeftRadius: 32,
             borderTopRightRadius: 32,

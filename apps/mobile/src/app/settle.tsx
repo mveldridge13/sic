@@ -1,7 +1,7 @@
 import { centsToDecimalString, formatMoney, parseToCents } from '@tally/shared';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -404,12 +404,15 @@ export default function SettleScreen() {
         {isEdit ? (
           <Button label="Save correction" onPress={save} disabled={!valid || !!unchanged} loading={mutation.isPending} />
         ) : (
-          <SlideToConfirm
-            key={mutation.isError ? 'retry' : 'first'}
-            label={mutation.isPending ? 'Saving…' : from === myId ? 'Slide when you’ve paid' : 'Slide to record it'}
-            onConfirm={save}
-            disabled={!valid || mutation.isPending}
-          />
+          // On the unfolded Fold, keep the slider phone-length, centred: a full-width one is a long drag.
+          <View style={Platform.OS !== 'web' ? { width: '100%', maxWidth: 480, alignSelf: 'center' } : null}>
+            <SlideToConfirm
+              key={mutation.isError ? 'retry' : 'first'}
+              label={mutation.isPending ? 'Saving…' : from === myId ? 'Slide when you’ve paid' : 'Slide to record it'}
+              onConfirm={save}
+              disabled={!valid || mutation.isPending}
+            />
+          </View>
         )}
         <Text variant="caption" muted style={{ textAlign: 'center' }}>
           {needsConfirm

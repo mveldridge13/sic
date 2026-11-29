@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { createGroupSchema } from '@tally/shared';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { Alert, BackHandler, Linking, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, BackHandler, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import Animated, { FadeIn, FadeInDown, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -630,8 +630,8 @@ export default function NewGroupScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ headerShown: false }} />
-      {/* In a browser the page keeps to the same centred column as every other page. */}
-      <KeyboardAvoidingView behavior="padding" style={[{ flex: 1 }, Platform.OS === 'web' ? { width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' } : null]}>
+      {/* On a wide screen (a browser, the unfolded Fold) the page keeps to the same centred column as every other page. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, width: '100%', maxWidth: CONTENT_MAX_WIDTH, alignSelf: 'center' }}>
         <View
           style={{
             paddingTop: insets.top + space.md,

@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, type ReactNode } from 'react';
-import { Image, Platform, ScrollView, useColorScheme, useWindowDimensions, View } from 'react-native';
+import { Image, Platform, Text as RNText, ScrollView, useColorScheme, useWindowDimensions, View } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { KeyboardAwareScrollView } from './keyboard-scroll';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,6 +31,19 @@ export function Logo({ width = 96, tone }: { width?: number; tone?: 'dark' | 'li
       accessibilityRole="image"
       accessibilityLabel="sic."
     />
+  );
+}
+
+/**
+ * The name written as the brand, "sic." with the red full stop, for use inside a line of text: it
+ * takes the size and colour of the text around it. Put it in place of the word "sic" (no extra full
+ * stop after it).
+ */
+export function SicName() {
+  return (
+    <RNText style={{ fontWeight: '800' }} accessibilityLabel="sic">
+      sic<RNText style={{ color: brand.slash }}>.</RNText>
+    </RNText>
   );
 }
 
