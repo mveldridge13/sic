@@ -53,7 +53,8 @@
           "photosPermission": "sic uses your photos so you can pick a picture of a receipt and fill in the expense from it.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -98,7 +98,7 @@ export function AuthShell({
   useLightStatusBar();
   const { width } = useWindowDimensions();
   const inviteNotice = pendingInvite ? (
-    <Notice tone="info">You’ve been invited to a group. Create an account or log in and you’ll be added straight away.</Notice>
+    <Notice tone="info">You’ve been invited to a group. Create your account and you’ll be added straight away. Already on sic? Sign in instead.</Notice>
   ) : null;
 
   // A browser on a computer: the form sits in a card in the middle of the purple page instead of

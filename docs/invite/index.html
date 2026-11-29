@@ -44,14 +44,13 @@
 </header>
 <main>
   <div class="card" id="card">
-    <a class="btn" id="open" href="#">Open in sic</a>
-    <button class="btn secondary" id="copy" type="button">Copy invite code</button>
+    <a class="btn" id="open" href="#">Open in the app</a>
+    <a class="btn secondary" id="web" href="#">Continue in browser</a>
+    <p class="help">Either way, create your account and you'll be added to the group straight away. Already on sic? Sign in instead.</p>
     <div class="label">Invite code</div>
     <code id="code"></code>
-    <p class="help">Didn't open? In sic, go to <strong>Groups → Join group</strong> and paste the code.
-      New to sic? Paste it on the welcome screen when you sign up.
-      Don't have sic yet? Ask the person who invited you for the app, then come back and tap <strong>Open in sic</strong>.
-      Your invite is kept through sign-up.</p>
+    <button class="btn secondary" id="copy" type="button">Copy invite code</button>
+    <p class="help">The app didn't open? In sic, go to <strong>Groups → Join group</strong> and paste the code, or use <strong>Continue in browser</strong>.</p>
   </div>
 </main>
 <script>
@@ -73,13 +72,14 @@
     document.getElementById('code').textContent = code;
     var open = document.getElementById('open');
     open.href = appUrl;
+    // The web app: the same invite, kept through sign-up there.
+    document.getElementById('web').href = 'https://sic-app.com/app/' + path;
     var copy = document.getElementById('copy');
     copy.addEventListener('click', function () {
       var done = function () { copy.textContent = 'Copied'; setTimeout(function () { copy.textContent = 'Copy invite code'; }, 2000); };
       if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () {});
     });
-    // Try the app straight away; the page stays as a fallback if it isn't installed.
-    if (!params.get('tried')) location.href = appUrl;
+    // No jumping into the app by itself: people choose the app or the browser.
   })();
 </script>
 </body>

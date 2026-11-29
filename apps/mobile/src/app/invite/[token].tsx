@@ -28,9 +28,10 @@ export default function AcceptInviteScreen() {
     if (!token || started.current) return;
     started.current = true;
     if (!signedIn) {
-      // Not signed in yet: keep the invite and join automatically after sign-up or log-in.
+      // Not signed in yet: keep the invite and join automatically after sign-up or sign-in.
+      // Someone with an invite is most likely new, so start on Create your account.
       savePendingInvite(token);
-      router.replace('/welcome');
+      router.replace('/sign-up');
       return;
     }
     accept.mutate({ token: token.trim() }, { onSuccess: (groupId) => router.replace(`/group/${groupId}`) });

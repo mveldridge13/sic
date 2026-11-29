@@ -21,13 +21,19 @@ export type SplitInput =
   | { method: 'adjustment'; shares: { userId: UserId; adjustment: Cents }[] };
 
 /**
- * One line of a bill (split by item). The price is shared equally by the people who had it.
+ * One line of a bill (split by item). The price is shared by the people who had it: equally, or
+ * by how many each had when `units` is set ("4 × Coffee": You 3, Sam 1).
  */
 export interface SplitItem {
   name: string;
   amount: Cents;
   userIds: UserId[];
+  /** How many of this line each person had (whole numbers, 1–99). Anyone not listed had 1. */
+  units?: Record<UserId, number>;
 }
+
+/** The most of one line a person can have. */
+export const MAX_ITEM_UNITS = 99;
 
 /**
  * What happens to the part of the bill the items don't cover: split equally between the
@@ -224,10 +230,13 @@ export function splitByItems(
       throw new SplitError('NO_PARTICIPANTS', `Choose who had ${item.name.trim() || 'every item'}`);
     }
     const ids = uniqueIds(item.userIds);
-    for (const share of allocateByWeights(
-      item.amount,
-      ids.map((userId) => ({ userId, weight: 1 })),
-    )) {
+    const weights = ids.map((userId) => ({ userId, weight: item.units?.[userId] ?? 1 }));
+    for (const w of weights) {
+      if (!Number.isSafeInteger(w.weight) || w.weight < 1 || w.weight > MAX_ITEM_UNITS) {
+        throw new SplitError('INVALID_SHARE', `How many of ${item.name.trim() || 'an item'} each person had must be 1 to ${MAX_ITEM_UNITS}`);
+      }
+    }
+    for (const share of allocateByWeights(item.amount, weights)) {
       subtotals.set(share.userId, (subtotals.get(share.userId) ?? 0) + share.amount);
     }
     itemsTotal += item.amount;

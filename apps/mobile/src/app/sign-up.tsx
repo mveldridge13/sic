@@ -82,7 +82,7 @@ export default function SignUpScreen() {
           <Text variant="body" muted>
             Already on sic?
           </Text>
-          <LinkButton label="Log in" onPress={() => router.replace('/sign-in')} />
+          <LinkButton label="Sign in" onPress={() => router.replace('/sign-in')} />
         </View>
       }>
       <Field

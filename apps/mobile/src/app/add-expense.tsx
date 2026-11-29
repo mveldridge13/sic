@@ -9,6 +9,7 @@ import {
   inferConvertedItemsRest,
   inferItemsRest,
   itemsSubtotal,
+  MAX_ITEM_UNITS,
   type ItemsRest,
   moneyToDecimalString,
   parseMoney,
@@ -95,10 +96,26 @@ interface ItemRow {
   name: string;
   price: string;
   userIds: string[];
+  /** How many of this line each person had ("4 × Coffee": You 3, Sam 1). Missing = 1. */
+  units: Record<string, number>;
+  /** The "How many each?" counters are open. */
+  counting: boolean;
 }
 
 let nextItemKey = 1;
-const newItem = (): ItemRow => ({ key: nextItemKey++, name: '', price: '', userIds: [] });
+
+/** Item counts worth keeping: only for people on the line, and only if they aren't all 1. */
+function unevenUnits(userIds: string[], units: Record<string, number> | undefined): Record<string, number> | undefined {
+  if (!units) return undefined;
+  const kept = Object.fromEntries(Object.entries(units).filter(([id, n]) => userIds.includes(id) && n >= 1));
+  return Object.values(kept).some((n) => n !== 1) ? kept : undefined;
+}
+
+/** A day on this phone's calendar, as 2026-11-29. */
+function localDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+const newItem = (): ItemRow => ({ key: nextItemKey++, name: '', price: '', userIds: [], units: {}, counting: false });
 
 type Preview = { ok: true; shares: { userId: string; amount: number }[] } | { ok: false; error: string };
 
@@ -144,7 +161,11 @@ function initialFromSplit(split: SplitInput, memberIds: string[]) {
       method: 'items' as FormMethod,
       included,
       values,
-      items: split.items.map((i) => ({ key: nextItemKey++, name: i.name, price: centsToDecimalString(i.amount), userIds: i.userIds.filter(inIt) })),
+      items: split.items.map((i) => {
+        const userIds = i.userIds.filter(inIt);
+        const units = unevenUnits(userIds, i.units);
+        return { key: nextItemKey++, name: i.name, price: centsToDecimalString(i.amount), userIds, units: units ?? {}, counting: !!units };
+      }),
       rest: (split.rest ?? 'proportional') as ItemsRest,
     };
   }
@@ -170,12 +191,10 @@ function initialFromExpense(expense: Expense | undefined, memberIds: string[], n
     if (expense.method === 'shares' && s.weight != null) values[id] = String(s.weight);
     if (expense.method === 'exact') values[id] = paid && s.weight != null ? money(s.weight) : centsToDecimalString(s.amount);
   }
-  const toRow = (rowName: string, amount: number, userIds: string[]): ItemRow => ({
-    key: nextItemKey++,
-    name: rowName,
-    price: money(amount),
-    userIds,
-  });
+  const toRow = (rowName: string, amount: number, userIds: string[], units?: Record<string, number>): ItemRow => {
+    const uneven = unevenUnits(userIds, units);
+    return { key: nextItemKey++, name: rowName, price: money(amount), userIds, units: uneven ?? {}, counting: !!uneven };
+  };
   switch (expense.method) {
     case 'items': {
       const items = expense.items ?? [];
@@ -188,7 +207,7 @@ function initialFromExpense(expense: Expense | undefined, memberIds: string[], n
         method: 'items' as FormMethod,
         included,
         values,
-        items: items.length ? items.map((i) => toRow(i.name, i.amount, i.userIds)) : [newItem()],
+        items: items.length ? items.map((i) => toRow(i.name, i.amount, i.userIds, i.units)) : [newItem()],
         rest,
       };
     }
@@ -347,6 +366,8 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
     newGroupId?: string;
     /** From "New recurring expense": start with Recurring switched on. */
     recurring?: string;
+    /** From the group page's Receipt button: go straight to taking or picking the photo. */
+    scan?: string;
   }>();
   const fromSaved = schedule ?? dueBill;
   const myId = useMyId();
@@ -450,6 +471,8 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
   const [rest, setRest] = useState<ItemsRest>(initial.rest);
   // The scanned photo stays on the phone until the expense is saved; closing the form drops it.
   const [receiptPhoto, setReceiptPhoto] = useState<PreparedReceipt | null>(null);
+  /** The day printed on a scanned receipt (YYYY-MM-DD): the expense is dated that day. */
+  const [receiptDay, setReceiptDay] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanNote, setScanNote] = useState<string | null>(null);
@@ -511,6 +534,7 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
       setReceiptPhoto(prepared);
       if (read.merchant && !description.trim()) setDescription(read.merchant);
       if (read.category && !pickedCategory) setPickedCategory(read.category);
+      setReceiptDay(read.date);
       // A receipt in another currency we have rates for is entered in that currency and converted.
       const convert = !!read.currency && read.currency !== group.currency && canPayIn(read.currency);
       const receiptCurrency = convert ? read.currency! : group.currency;
@@ -519,7 +543,16 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
       if (read.items.length > 0) {
         setMethod('items');
         setItems(
-          read.items.map((i) => ({ key: nextItemKey++, name: i.name, price: moneyToDecimalString(i.amount, receiptCurrency), userIds: [] })),
+          // Everyone ticked shares each item to start with, so it can be saved straight away;
+          // tap an item to change who had it.
+          read.items.map((i) => ({
+            key: nextItemKey++,
+            name: i.name,
+            price: moneyToDecimalString(i.amount, receiptCurrency),
+            userIds: participantIds.length > 0 ? participantIds : members,
+            units: {},
+            counting: false,
+          })),
         );
         // Tax, tip and service charge are shared in proportion to what each person had.
         setRest('proportional');
@@ -531,7 +564,12 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
             ? `This receipt looks like it’s in ${read.currency}, which sic can’t convert yet. Amounts haven’t been converted.`
             : null,
         !read.total ? 'Couldn’t find the total. Please enter it.' : null,
-        read.items.length > 0 ? 'Check the items, then tap who had each one.' : 'Couldn’t read the items. Choose how to split it below.',
+        read.date && read.date !== localDay(new Date())
+          ? `Dated ${new Date(`${read.date}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, from the receipt.`
+          : null,
+        read.items.length > 0
+          ? 'Every item is shared by everyone for now. Tap an item to change who had it.'
+          : 'Couldn’t read the items. Choose how to split it below.',
       ].filter(Boolean);
       setScanNote(notes.join(' '));
       buzz.success();
@@ -546,6 +584,12 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
   const setConsent = useSetReceiptScanConsent();
   const consent = data.me?.receiptScanConsent ?? null;
   const canScan = canScanReceipts && consent !== false && !isEdit && !schedule && !recurring.on && !!group;
+  const [scanOpened, setScanOpened] = useState(params.scan !== '1');
+  // Wait for the profile so someone who already said yes isn't asked about AI again.
+  if (!scanOpened && canScan && !!data.me) {
+    setScanOpened(true);
+    setSheet(consent === true ? 'scan' : 'consent');
+  }
   function answerConsent(accepted: boolean) {
     setConsent.mutate(accepted, {
       onSuccess: () => {
@@ -654,6 +698,7 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
               name: item.name.trim() || `Item ${i + 1}`,
               amount: parseMoney(item.price || '0', cur),
               userIds: members.filter((id) => item.userIds.includes(id)),
+              units: item.counting ? unevenUnits(item.userIds, item.units) : undefined,
             })),
             rest,
             participants: rest === 'equal' ? participantIds : undefined,
@@ -765,7 +810,9 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
       amount,
       payerId,
       split: splitInput,
-      occurredAt: editing?.occurredAt ?? new Date().toISOString(),
+      occurredAt:
+        editing?.occurredAt ??
+        (receiptDay && receiptDay !== localDay(new Date()) ? new Date(`${receiptDay}T12:00:00`).toISOString() : new Date().toISOString()),
       original: foreign && rateInfo ? { currency: cur, amount: paidAmount, ...rateInfo } : null,
       category,
     };
@@ -1242,12 +1289,23 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
                           onPress={() =>
                             updateItem(item.key, {
                               userIds: had ? item.userIds.filter((u) => u !== id) : [...item.userIds, id],
+                              units: had ? Object.fromEntries(Object.entries(item.units).filter(([u]) => u !== id)) : item.units,
                             })
                           }
                         />
                       );
                     })}
                   </View>
+                  {item.userIds.length >= 2 ? (
+                    <ItemCounts
+                      item={item}
+                      people={members.filter((id) => item.userIds.includes(id))}
+                      nameOf={(id) => (id === myId ? 'You' : name(id))}
+                      priceText={item.price}
+                      currency={cur}
+                      onChange={(change) => updateItem(item.key, change)}
+                    />
+                  ) : null}
                 </Card>
               ))}
               <Pressable
@@ -1620,5 +1678,105 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
         />
       </Sheet>
     </HeroScreen>
+  );
+}
+
+/**
+ * "How many each?" for one line of the bill: a count per person who had it ("4 × Coffee": You 3,
+ * Sam 1), with each person's part of the line. Closed, everyone on the line pays the same.
+ */
+function ItemCounts({
+  item,
+  people,
+  nameOf,
+  priceText,
+  currency,
+  onChange,
+}: {
+  item: ItemRow;
+  people: string[];
+  nameOf: (id: string) => string;
+  priceText: string;
+  currency: string;
+  onChange: (change: Partial<ItemRow>) => void;
+}) {
+  const c = useColors();
+  if (!item.counting) {
+    return (
+      <Pressable accessibilityRole="button" onPress={() => onChange({ counting: true })} hitSlop={8} style={{ alignSelf: 'flex-start' }}>
+        <Text variant="caption" color={c.primary}>
+          Not shared evenly? Set how many each had
+        </Text>
+      </Pressable>
+    );
+  }
+  const count = (id: string) => item.units[id] ?? 1;
+  const totalUnits = people.reduce((n, id) => n + count(id), 0);
+  let price = 0;
+  try {
+    price = parseMoney(priceText || '0', currency);
+  } catch {
+    price = 0;
+  }
+  const set = (id: string, n: number) => onChange({ units: { ...item.units, [id]: Math.max(1, Math.min(MAX_ITEM_UNITS, n)) } });
+  return (
+    <View style={{ gap: space.xs }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text variant="caption" muted>
+          How many each had
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onChange({ counting: false, units: {} })}
+          hitSlop={8}>
+          <Text variant="caption" color={c.primary}>
+            Share evenly
+          </Text>
+        </Pressable>
+      </View>
+      {people.map((id) => (
+        <View key={id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+          <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>
+            {nameOf(id)}
+          </Text>
+          {price > 0 && totalUnits > 0 ? (
+            <Text variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+              {formatMoney(Math.round((price * count(id)) / totalUnits), currency)}
+            </Text>
+          ) : null}
+          <CountButton label="−" accessibilityLabel={`One fewer for ${nameOf(id)}`} disabled={count(id) <= 1} onPress={() => set(id, count(id) - 1)} />
+          <Text variant="heading" style={{ minWidth: 24, textAlign: 'center', fontVariant: ['tabular-nums'] }} accessibilityLabel={`${nameOf(id)} had ${count(id)}`}>
+            {count(id)}
+          </Text>
+          <CountButton label="+" accessibilityLabel={`One more for ${nameOf(id)}`} disabled={count(id) >= MAX_ITEM_UNITS} onPress={() => set(id, count(id) + 1)} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function CountButton({ label, accessibilityLabel, disabled, onPress }: { label: string; accessibilityLabel: string; disabled: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={6}
+      style={{
+        width: 36,
+        height: 36,
+        borderRadius: 18,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: c.surfaceAlt,
+        opacity: disabled ? 0.4 : 1,
+      }}>
+      <Text variant="heading" color={c.primary}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }

@@ -31,6 +31,7 @@ export const splitInputSchema = z.discriminatedUnion('method', [
           name: z.string().trim().min(1).max(60),
           amount: positiveCentsSchema,
           userIds: z.array(idSchema).min(1),
+          units: z.record(idSchema, z.number().int().min(1).max(99)).optional(),
         }),
       )
       .min(1),

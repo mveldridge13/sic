@@ -26,6 +26,8 @@ export interface ReadReceipt {
   currency: string | null;
   total: number | null;
   category: CategoryId | null;
+  /** The purchase day (YYYY-MM-DD) when it's on the receipt and not in the future or over a year ago. */
+  date: string | null;
   items: { name: string; amount: number }[];
 }
 
@@ -135,8 +137,20 @@ export async function scanReceipt(photo: PreparedReceipt): Promise<ReadReceipt> 
     currency,
     total: cents(data.total, currency),
     category: isCategoryId(data.category) && data.category !== 'other' ? data.category : null,
+    date: receiptDate(data.date),
     items,
   };
+}
+
+/** The receipt's date if it's a real day from the last year (a misread one is ignored). */
+function receiptDate(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
+  if (day.getMonth() !== Number(m[2]) - 1) return null;
+  const now = Date.now();
+  if (day.getTime() > now + 12 * 3600_000 || day.getTime() < now - 366 * 24 * 3600_000) return null;
+  return value.trim();
 }
 
 /**

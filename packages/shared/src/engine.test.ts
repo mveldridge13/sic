@@ -129,6 +129,34 @@ describe('computeSplit', () => {
     ]);
   });
 
+  it('splits one line by how many each person had', () => {
+    // 4 × Coffee for $20: a had 3, b had 1. Pasta was a's alone.
+    expect(
+      computeSplit(4500, {
+        method: 'items',
+        items: [
+          { name: 'Coffee', amount: 2000, userIds: ['a', 'b'], units: { a: 3, b: 1 } },
+          { name: 'Pasta', amount: 2500, userIds: ['a'] },
+        ],
+      }),
+    ).toEqual([
+      { userId: 'a', amount: 4000 },
+      { userId: 'b', amount: 500 },
+    ]);
+  });
+
+  it('counts anyone without a number as having 1, and refuses 0', () => {
+    expect(
+      computeSplit(900, { method: 'items', items: [{ name: 'Jug', amount: 900, userIds: ['a', 'b'], units: { a: 2 } }] }),
+    ).toEqual([
+      { userId: 'a', amount: 600 },
+      { userId: 'b', amount: 300 },
+    ]);
+    expect(() =>
+      computeSplit(900, { method: 'items', items: [{ name: 'Jug', amount: 900, userIds: ['a'], units: { a: 0 } }] }),
+    ).toThrow();
+  });
+
   it('shares tax and tip on top of the items in proportion to what each person had', () => {
     // Items come to $100; the bill is $110. a had $75 of it, b $25, so a pays 3/4 of the extra $10.
     expect(

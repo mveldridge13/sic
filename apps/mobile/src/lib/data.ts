@@ -724,18 +724,32 @@ function toRpcSplits(amount: Cents, split: SplitInput, original?: ExpenseOrigina
   return shares.map((s) => ({ user_id: s.userId, amount_cents: s.amount, weight: weights.get(s.userId) ?? null }));
 }
 
-/** How an item is stored on the expense. */
+/** How an item is stored on the expense. `units` (how many each had) is only there when it isn't one each. */
 type RpcItem = {
   name: string;
   amount_cents: number;
   user_ids: string[];
+  units?: Record<string, number>;
 };
 
-const fromRpcItem = (i: RpcItem): SplitItem => ({ name: i.name, amount: i.amount_cents, userIds: i.user_ids });
+function fromRpcItem(i: RpcItem): SplitItem {
+  const item: SplitItem = { name: i.name, amount: i.amount_cents, userIds: i.user_ids };
+  if (i.units && typeof i.units === 'object') {
+    const units = Object.fromEntries(
+      Object.entries(i.units).filter(([id, n]) => i.user_ids.includes(id) && Number.isInteger(n) && n >= 1 && n <= 99),
+    );
+    if (Object.values(units).some((n) => n !== 1)) item.units = units;
+  }
+  return item;
+}
 
 function toRpcItems(split: SplitInput): RpcItem[] | undefined {
   if (split.method !== 'items') return undefined;
-  return split.items.map((i) => ({ name: i.name.trim(), amount_cents: i.amount, user_ids: i.userIds }));
+  return split.items.map((i) => {
+    const units = i.units ? Object.fromEntries(Object.entries(i.units).filter(([id]) => i.userIds.includes(id))) : undefined;
+    const uneven = !!units && Object.values(units).some((n) => n !== 1);
+    return { name: i.name.trim(), amount_cents: i.amount, user_ids: i.userIds, ...(uneven ? { units } : {}) };
+  });
 }
 
 export interface ExpenseInput {

@@ -166,8 +166,8 @@ export default function WelcomeScreen() {
               </View>
             </View>
           ) : null}
-          <Button kind="accent" label="Get started" onPress={() => router.push('/sign-up')} />
-          <Button kind="outlineLight" label="I already have an account" onPress={() => router.push('/sign-in')} />
+          <Button kind="accent" label="Create an account" onPress={() => router.push('/sign-up')} />
+          <LinkButton label="Sign in" color={brand.onDeep} onPress={() => router.push('/sign-in')} />
           {!pending && !codeOpen ? (
             <LinkButton label="Have an invite code?" color={brand.accent} onPress={() => setCodeOpen(true)} />
           ) : null}

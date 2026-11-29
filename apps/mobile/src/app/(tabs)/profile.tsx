@@ -1,6 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { formatPayId, normalisePayId, PAYID_TYPES, type PayIdType } from '@tally/shared';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -329,6 +330,15 @@ export default function ProfileScreen() {
           </Gutter>
         </View>
       ) : null}
+
+      <View style={{ gap: space.md }}>
+        <SectionTitle title="Your data" />
+        <Gutter>
+          <Card style={{ paddingVertical: 0 }}>
+            <SettingRow label="Export your data" value="CSV" onPress={() => router.push('/export')} />
+          </Card>
+        </Gutter>
+      </View>
 
       <View style={{ gap: space.md }}>
         <SectionTitle title="Security" />

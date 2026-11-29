@@ -175,7 +175,11 @@ export function ExpenseDetail({ id, embedded = false, onGone }: { id: string; em
                         {item.name}
                       </Text>
                       <Text variant="caption" muted numberOfLines={2}>
-                        {item.userIds.length === 1 ? name(item.userIds[0]!) : `Shared by ${item.userIds.map(name).join(', ')}`}
+                        {item.userIds.length === 1
+                          ? name(item.userIds[0]!)
+                          : item.units
+                            ? item.userIds.map((id) => `${name(id)} ×${item.units?.[id] ?? 1}`).join(', ')
+                            : `Shared by ${item.userIds.map(name).join(', ')}`}
                       </Text>
                     </View>
                     <Text variant="heading" style={{ fontVariant: ['tabular-nums'] }}>
