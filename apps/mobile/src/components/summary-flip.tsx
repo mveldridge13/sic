@@ -87,9 +87,14 @@ function Donut({ slices, size = 116, stroke = 20 }: { slices: Slice[]; size?: nu
   );
 }
 
+/** Most group types listed beside the donut; past that, the last row says "+ N more". */
+const MAX_ROWS = 4;
+
 function GroupTypesBack({ slices }: { slices: Slice[] }) {
   const ink = useCardInk();
   const top = slices[0];
+  const shown = slices.length > MAX_ROWS ? slices.slice(0, MAX_ROWS - 1) : slices;
+  const hidden = slices.length - shown.length;
   const month = new Date().toLocaleDateString(undefined, { month: 'long' });
   return (
     <>
@@ -103,9 +108,9 @@ function GroupTypesBack({ slices }: { slices: Slice[] }) {
         </View>
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.sm }}>
-          <Donut slices={slices} />
+          <Donut slices={slices} size={100} stroke={18} />
           <View style={{ flex: 1, gap: 4 }}>
-            {slices.map((s) => (
+            {shown.map((s) => (
               <View key={s.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
                 <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: s.color, borderWidth: 1, borderColor: ink.line }} />
                 <View style={{ flex: 1 }}>
@@ -117,6 +122,11 @@ function GroupTypesBack({ slices }: { slices: Slice[] }) {
                 {s.spent ? <CardText style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>{spentText(s.spent)}</CardText> : null}
               </View>
             ))}
+            {hidden > 0 ? (
+              <CardText variant="caption" muted style={{ paddingLeft: 12 + space.sm }}>
+                + {hidden} more {hidden === 1 ? 'type' : 'types'}
+              </CardText>
+            ) : null}
           </View>
         </View>
       )}
@@ -142,7 +152,9 @@ function FlipHint({ icon }: { icon: IconName }) {
 }
 
 /**
- * A light summary card that turns over when tapped. Both faces take the taller one's height.
+ * A light summary card that turns over when tapped. `sizeTo="front"`: the card is always the
+ * front's height and the back fits inside it (Home, so the card doesn't grow as groups are added);
+ * otherwise both faces take the taller one's height.
  * Buttons on the front (e.g. a group's icon) still work: the front only stops taking touches
  * while it's turned away.
  */
@@ -153,6 +165,7 @@ export function FlipCard({
   frontLabel,
   backLabel,
   background,
+  sizeTo = 'tallest',
 }: {
   front: ReactNode;
   back: ReactNode;
@@ -161,6 +174,7 @@ export function FlipCard({
   frontLabel: string;
   backLabel: string;
   background?: string;
+  sizeTo?: 'front' | 'tallest';
 }) {
   const reduce = useReducedMotion();
   const [flipped, setFlipped] = useState(false);
@@ -184,27 +198,31 @@ export function FlipCard({
     turn.set(withTiming(next ? 1 : 0, { duration: reduce ? 0 : 450, easing: Easing.inOut(Easing.cubic) }));
   };
 
-  const tall = Math.max(frontH, backH) || undefined;
+  // Heights of each face's content as it lays out by itself. Measured on an inner view that is
+  // never stretched, so the card can shrink again (measuring the stretched face made it only grow).
+  const tall = (sizeTo === 'front' ? frontH : Math.max(frontH, backH)) || undefined;
 
   return (
     <Pressable onPress={toggle} accessibilityRole="button" accessibilityLabel={flipped ? backLabel : frontLabel}>
       <Animated.View style={[{ backfaceVisibility: 'hidden' }, frontStyle]} pointerEvents={flipped ? 'none' : 'box-none'}>
-        <View onLayout={(e) => setFrontH(e.nativeEvent.layout.height)} pointerEvents="box-none">
-          <SummaryCard tone="light" background={background} style={{ minHeight: tall }}>
-            <FlipHint icon={frontHint} />
-            {front}
-          </SummaryCard>
-        </View>
+        <SummaryCard tone="light" background={background}>
+          <FlipHint icon={frontHint} />
+          <View style={{ minHeight: tall }} pointerEvents="box-none">
+            <View onLayout={(e) => setFrontH(e.nativeEvent.layout.height)} pointerEvents="box-none">
+              {front}
+            </View>
+          </View>
+        </SummaryCard>
       </Animated.View>
       <Animated.View
         style={[{ position: 'absolute', top: 0, left: 0, right: 0, backfaceVisibility: 'hidden' }, backStyle]}
         pointerEvents="none">
-        <View onLayout={(e) => setBackH(e.nativeEvent.layout.height)}>
-          <SummaryCard tone="light" background={background} style={{ minHeight: tall }}>
-            <FlipHint icon="sync" />
-            {back}
-          </SummaryCard>
-        </View>
+        <SummaryCard tone="light" background={background}>
+          <FlipHint icon="sync" />
+          <View style={sizeTo === 'front' ? { height: tall, overflow: 'hidden' } : { minHeight: tall }}>
+            <View onLayout={(e) => setBackH(e.nativeEvent.layout.height)}>{back}</View>
+          </View>
+        </SummaryCard>
       </Animated.View>
     </Pressable>
   );
@@ -218,6 +236,7 @@ export function FlippingSummaryCard({ front, groups }: { front: ReactNode; group
       front={front}
       back={<GroupTypesBack slices={slices} />}
       frontHint="donut-small"
+      sizeTo="front"
       frontLabel="Your total position. Tap to see your groups by type this month."
       backLabel="Your groups by type this month. Tap to see your total position."
     />
