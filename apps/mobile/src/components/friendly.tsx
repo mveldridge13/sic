@@ -49,57 +49,12 @@ export function balanceSentence(cents: Cents, currency: string, other?: string):
 }
 
 /** The one main action on a screen, floating above the bottom-right corner. */
-export function FloatingButton({
-  label,
-  onPress,
-  bottom = 0,
-  secondary,
-}: {
-  label: string;
-  onPress: () => void;
-  bottom?: number;
-  /** A lighter pill to its left for a second way in (e.g. Scan receipt). */
-  secondary?: { label: string; accessibilityLabel?: string; onPress: () => void };
-}) {
+export function FloatingButton({ label, onPress, bottom = 0 }: { label: string; onPress: () => void; bottom?: number }) {
   const c = useColors();
   // Clear the phone's gesture bar / nav buttons so it's never under them.
   const insets = useSafeAreaInsets();
   return (
-    <View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        right: space.lg,
-        bottom: bottom + insets.bottom + space.lg,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-      }}>
-      {secondary ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={secondary.accessibilityLabel ?? secondary.label}
-          onPress={secondary.onPress}
-          android_ripple={{ color: 'rgba(0,0,0,0.08)', foreground: true }}
-          style={({ pressed }) => ({
-            height: 56,
-            justifyContent: 'center',
-            paddingHorizontal: space.lg,
-            borderRadius: radius.pill,
-            backgroundColor: c.surface,
-            overflow: 'hidden',
-            opacity: pressed ? 0.9 : 1,
-            elevation: 6,
-            shadowColor: '#000',
-            shadowOpacity: 0.18,
-            shadowRadius: 10,
-            shadowOffset: { width: 0, height: 4 },
-          })}>
-          <Text variant="heading" color={c.primary}>
-            {secondary.label}
-          </Text>
-        </Pressable>
-      ) : null}
+    <View pointerEvents="box-none" style={{ position: 'absolute', right: space.lg, bottom: bottom + insets.bottom + space.lg }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}

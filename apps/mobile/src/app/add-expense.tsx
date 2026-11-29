@@ -366,8 +366,6 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
     newGroupId?: string;
     /** From "New recurring expense": start with Recurring switched on. */
     recurring?: string;
-    /** From the group page's Receipt button: go straight to taking or picking the photo. */
-    scan?: string;
   }>();
   const fromSaved = schedule ?? dueBill;
   const myId = useMyId();
@@ -584,12 +582,6 @@ function ExpenseForm({ schedule, dueBill }: { schedule?: RecurringExpense; dueBi
   const setConsent = useSetReceiptScanConsent();
   const consent = data.me?.receiptScanConsent ?? null;
   const canScan = canScanReceipts && consent !== false && !isEdit && !schedule && !recurring.on && !!group;
-  const [scanOpened, setScanOpened] = useState(params.scan !== '1');
-  // Wait for the profile so someone who already said yes isn't asked about AI again.
-  if (!scanOpened && canScan && !!data.me) {
-    setScanOpened(true);
-    setSheet(consent === true ? 'scan' : 'consent');
-  }
   function answerConsent(accepted: boolean) {
     setConsent.mutate(accepted, {
       onSuccess: () => {

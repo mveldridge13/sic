@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { formatMoney } from '@tally/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { ContactNameField, type ContactReach } from '@/components/contact-name-field';
 import { Gutter, HeaderMenuButton, HeroScreen, SectionTitle } from '@/components/dashboard';
@@ -32,7 +32,6 @@ import {
 } from '@/lib/data';
 import { canExport, csvFileName, groupCsv, shareCsv } from '@/lib/export';
 import { firstName } from '@/lib/format';
-import { canScanReceipts } from '@/lib/receipts';
 import { sendInvite, type InviteChannel } from '@/lib/invite';
 import { usePullToRefresh } from '@/lib/pull-to-refresh';
 import { useGroupSummary } from '@/store/hooks';
@@ -49,7 +48,6 @@ type SheetName = 'people' | 'menu' | 'icon' | null;
  */
 export function GroupDetail({ id, embedded = false, onGone }: { id: string; embedded?: boolean; onGone?: () => void }) {
   const c = useColors();
-  const narrow = useWindowDimensions().width < 360;
   const { data, isLoading, refetch } = useTallyData();
   const pull = usePullToRefresh(refetch);
   const summary = useGroupSummary(id);
@@ -473,21 +471,7 @@ export function GroupDetail({ id, embedded = false, onGone }: { id: string; embe
       </HeroScreen>
 
       {closed ? null : (
-        <FloatingButton
-          label="Add expense"
-          onPress={() => router.push({ pathname: '/add-expense', params: { groupId: group.id } })}
-          // Anyone in the group can hand in a receipt: opens a new expense straight at the photo.
-          secondary={
-            canScanReceipts && data.me?.receiptScanConsent !== false
-              ? {
-                  // Just the camera on narrow screens (a folded phone's cover screen), so both fit.
-                  label: narrow ? '📷' : '📷 Receipt',
-                  accessibilityLabel: 'Scan a receipt',
-                  onPress: () => router.push({ pathname: '/add-expense', params: { groupId: group.id, scan: '1' } }),
-                }
-              : undefined
-          }
-        />
+        <FloatingButton label="Add expense" onPress={() => router.push({ pathname: '/add-expense', params: { groupId: group.id } })} />
       )}
 
       {/* Add people: people you split with, an invite link, or someone by name. */}
