@@ -99,6 +99,8 @@ export type Database = {
       };
       expenses: {
         Row: {
+          /** Computed column (visible_items): the items as the reader may see them. Read-only. */
+          visible_items: Json | null;
           amount_cents: number;
           category: string | null;
           created_at: string;
@@ -1251,6 +1253,20 @@ export type Database = {
           recurring_id: string;
           settlement_id: string;
           settlement_status: string;
+        }[];
+      };
+      group_receipts: {
+        Args: { p_group_id: string };
+        Returns: {
+          expense_id: string;
+          description: string;
+          amount_cents: number;
+          payer_id: string;
+          occurred_at: string;
+          category: string | null;
+          original_currency: string | null;
+          original_amount: number | null;
+          receipt_path: string;
         }[];
       };
       my_spending_between: {

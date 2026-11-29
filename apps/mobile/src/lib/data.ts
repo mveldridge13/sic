@@ -104,7 +104,7 @@ export interface Expense {
   method: SplitInput['method'];
   splits: ExpenseSplit[];
   /** The bill's lines when split by item; null for the other methods. */
-  items: SplitItem[] | null;
+  items: ShownItem[] | null;
   /** Storage path of the receipt photo, if one was scanned. */
   receiptPath: string | null;
   /** Paid in another currency than the group's: what was paid and the locked rate. `amount` is converted. */
@@ -270,7 +270,7 @@ async function fetchTally(myId: string): Promise<TallyData> {
         `id, name, currency, icon, created_at, closed_at, closed_by,
          group_members ( user_id, role, left_at, profiles ( id, name, is_guest, deleted_at ) ),
          expenses ( id, description, amount_cents, payer_id, created_by, split_method, occurred_at,
-                    created_at, updated_at, deleted_at, items, receipt_path,
+                    created_at, updated_at, deleted_at, items:visible_items, receipt_path,
                     original_currency, original_amount, exchange_rate, rate_date, rate_source, category,
                     expense_splits ( user_id, amount_cents, weight ) ),
          settlements ( id, from_user_id, to_user_id, amount_cents, occurred_at, status, created_by, created_at, note, replaces_id )`,
@@ -730,10 +730,19 @@ type RpcItem = {
   amount_cents: number;
   user_ids: string[];
   units?: Record<string, number>;
+  /** Only on the member's view (visible_items): how many other people shared this line. */
+  others?: number;
 };
 
-function fromRpcItem(i: RpcItem): SplitItem {
-  const item: SplitItem = { name: i.name, amount: i.amount_cents, userIds: i.user_ids };
+/**
+ * A line of a bill as the reader may see it. The owner, co-owners and whoever added the expense
+ * get every name; other members get only themselves in `userIds`, plus how many `others` had it.
+ */
+export type ShownItem = SplitItem & { others?: number };
+
+function fromRpcItem(i: RpcItem): ShownItem {
+  const item: ShownItem = { name: i.name, amount: i.amount_cents, userIds: i.user_ids };
+  if (typeof i.others === 'number' && i.others >= 0) item.others = i.others;
   if (i.units && typeof i.units === 'object') {
     const units = Object.fromEntries(
       Object.entries(i.units).filter(([id, n]) => i.user_ids.includes(id) && Number.isInteger(n) && n >= 1 && n <= 99),
@@ -1806,4 +1815,41 @@ export function useSyncTimeZone() {
     // Database requests have .then but no .catch: wrap in a real promise before ignoring failures.
     if (tz) void Promise.resolve(callRpc('set_my_time_zone', { p_time_zone: tz })).catch(() => {});
   }, [myId]);
+}
+
+// ─── Receipts ────────────────────────────────────────────────────────────────
+
+/** A receipt photo in a group, as everyone in it sees it: no shares, nobody's balance. */
+export interface GroupReceipt {
+  expenseId: string;
+  description: string;
+  amount: Cents;
+  payerId: string;
+  occurredAt: string;
+  category: CategoryId | null;
+  original: { currency: string; amount: Cents } | null;
+  path: string;
+}
+
+/** Every receipt in the group, newest first (group ⋯ → Receipts). Any member can see them. */
+export function useGroupReceipts(groupId: string) {
+  const myId = useMyId();
+  return useQuery({
+    queryKey: [...TALLY_KEY, myId, 'receipts', groupId],
+    enabled: !!myId && !!groupId,
+    queryFn: async (): Promise<GroupReceipt[]> => {
+      const { data, error } = await supabase.rpc('group_receipts', { p_group_id: groupId });
+      if (error) throw new Error(isNetworkError(error) ? 'No connection. Receipts need the internet.' : error.message);
+      return (data ?? []).map((r) => ({
+        expenseId: r.expense_id,
+        description: r.description,
+        amount: r.amount_cents,
+        payerId: r.payer_id,
+        occurredAt: r.occurred_at,
+        category: isCategoryId(r.category) ? r.category : null,
+        original: r.original_currency && r.original_amount ? { currency: r.original_currency, amount: r.original_amount } : null,
+        path: r.receipt_path,
+      }));
+    },
+  });
 }

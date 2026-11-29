@@ -175,7 +175,14 @@ export function ExpenseDetail({ id, embedded = false, onGone }: { id: string; em
                         {item.name}
                       </Text>
                       <Text variant="caption" muted numberOfLines={2}>
-                        {item.userIds.length === 1
+                        {item.others !== undefined
+                          ? // A member's view: only whether you had it, and how many others did.
+                            item.userIds.includes(myId)
+                            ? `You${item.units?.[myId] ? ` ×${item.units[myId]}` : ''}${item.others > 0 ? ` and ${item.others} ${item.others === 1 ? 'other' : 'others'}` : ''}`
+                            : item.others > 0
+                              ? `${item.others} ${item.others === 1 ? 'other person' : 'other people'}`
+                              : 'Not yours'
+                          : item.userIds.length === 1
                           ? name(item.userIds[0]!)
                           : item.units
                             ? item.userIds.map((id) => `${name(id)} ×${item.units?.[id] ?? 1}`).join(', ')
@@ -196,6 +203,8 @@ export function ExpenseDetail({ id, embedded = false, onGone }: { id: string; em
                       <Text variant="heading">Everything else</Text>
                       <Text variant="caption" muted>
                         {(() => {
+                          // A member sees only their own share, so how the rest was split can't be worked out.
+                          if (expense.items.some((it) => it.others !== undefined)) return 'Tax, tip and anything else on the bill';
                           const rest = paid
                             ? inferConvertedItemsRest(expense.amount, paid.amount, expense.items, expense.splits)
                             : inferItemsRest(expense.amount, expense.items, expense.splits);

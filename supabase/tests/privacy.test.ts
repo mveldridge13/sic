@@ -71,11 +71,12 @@ describe('Member privacy', () => {
   });
 
   it('a member reads the expenses they are in, and only the payments they added', async () => {
-    // Bob is in all three splits, so he can read all three (and their splits), but not Cara's payment.
+    // Bob is in all three splits, so he can read all three, but only his own share of Cara's, and not her payment.
     const { data: bobs } = await bob.client.from('expenses').select('description').eq('group_id', groupId);
     expect(bobs!.map((e) => e.description).sort()).toEqual(['Internet', 'Power', 'Rent']);
     expect((await bob.client.from('settlements').select('id').eq('group_id', groupId)).data).toEqual([]);
-    expect((await bob.client.from('expense_splits').select('expense_id').eq('expense_id', caraExpense)).data).toHaveLength(3);
+    const bobsShares = (await bob.client.from('expense_splits').select('user_id').eq('expense_id', caraExpense)).data;
+    expect(bobsShares!.map((s) => s.user_id)).toEqual([bob.id]);
 
     const { data: caras } = await cara.client.from('settlements').select('id').eq('group_id', groupId);
     expect(caras!.map((s) => s.id)).toEqual([carasPaymentToAlice]);

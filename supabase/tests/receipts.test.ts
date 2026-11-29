@@ -62,7 +62,7 @@ describe('Receipts', () => {
     expect((await upload(bob, `not-a-group/${uuid()}.jpg`)).error).not.toBeNull();
   });
 
-  it('shows a photo to the owner and everyone in the split, and keeps it from everyone else', async () => {
+  it('shows a photo to everyone in the group, and keeps it from everyone else', async () => {
     const path = `${groupId}/${uuid()}.jpg`;
     await upload(bob, path);
     // Before it's on an expense, only the uploader sees it.
@@ -73,18 +73,66 @@ describe('Receipts', () => {
     expect((await bob.client.rpc('set_expense_receipt', { p_expense_id: expenseId, p_path: path })).error).toBeNull();
     expect((await bob.client.from('expenses').select('receipt_path').eq('id', expenseId).single()).data?.receipt_path).toBe(path);
 
-    // The owner and Cara (in the split) see it; an outsider doesn't.
+    // Everyone in the group sees it; an outsider doesn't.
     expect(await canRead(alice, path)).toBe(true);
     expect(await canRead(cara, path)).toBe(true);
     expect(await canRead(outsider, path)).toBe(false);
 
-    // On an expense Cara isn't in, she can't see the photo.
-    const privatePath = `${groupId}/${uuid()}.jpg`;
-    await upload(bob, privatePath);
+    // On an expense Cara isn't in, she still sees the photo, and it's on her Receipts page with no
+    // shares, but she can't read the expense itself or anyone's share of it.
+    const otherPath = `${groupId}/${uuid()}.jpg`;
+    await upload(bob, otherPath);
     const bobAndAlice = await addExpense(bob, [alice, bob]);
-    await bob.client.rpc('set_expense_receipt', { p_expense_id: bobAndAlice, p_path: privatePath });
-    expect(await canRead(alice, privatePath)).toBe(true);
-    expect(await canRead(cara, privatePath)).toBe(false);
+    await bob.client.rpc('set_expense_receipt', { p_expense_id: bobAndAlice, p_path: otherPath });
+    expect(await canRead(alice, otherPath)).toBe(true);
+    expect(await canRead(cara, otherPath)).toBe(true);
+    expect(await canRead(outsider, otherPath)).toBe(false);
+    const { data: list } = await cara.client.rpc('group_receipts', { p_group_id: groupId });
+    const row = (list as { expense_id: string; amount_cents: number; payer_id: string }[]).find((r) => r.expense_id === bobAndAlice)!;
+    expect(row).toMatchObject({ amount_cents: 3000, payer_id: bob.id });
+    expect(Object.keys(row)).not.toContain('splits');
+    expect((await cara.client.from('expenses').select('id').eq('id', bobAndAlice)).data).toEqual([]);
+    expect((await cara.client.from('expense_splits').select('user_id').eq('expense_id', bobAndAlice)).data).toEqual([]);
+    // Someone outside the group gets nothing from the list.
+    expect((await outsider.client.rpc('group_receipts', { p_group_id: groupId })).data).toEqual([]);
+  });
+
+  it('shows a member only their own line of a split by item', async () => {
+    const { data: id, error } = await bob.client.rpc('create_expense', {
+      p_group_id: groupId,
+      p_description: 'Cafe',
+      p_amount_cents: 3000,
+      p_payer_id: bob.id,
+      p_split_method: 'items',
+      p_splits: [
+        { user_id: bob.id, amount_cents: 1500 },
+        { user_id: cara.id, amount_cents: 1000 },
+        { user_id: alice.id, amount_cents: 500 },
+      ],
+      p_items: [
+        { name: 'Coffee', amount_cents: 2000, user_ids: [bob.id, cara.id], units: { [bob.id]: 1, [cara.id]: 3 } },
+        { name: 'Cake', amount_cents: 1000, user_ids: [bob.id, alice.id] },
+      ],
+    });
+    if (error) throw error;
+    const items = async (who: typeof alice) =>
+      (await who.client.from('expenses').select('visible_items').eq('id', id).single()).data?.visible_items as {
+        name: string;
+        user_ids: string[];
+        others?: number;
+        units?: Record<string, number>;
+      }[];
+    // The owner and whoever added it see everyone.
+    expect((await items(alice)).map((i) => i.user_ids)).toEqual([[bob.id, cara.id], [bob.id, alice.id]]);
+    expect((await items(bob))[0]!.units).toEqual({ [bob.id]: 1, [cara.id]: 3 });
+    // Cara sees her coffee (3 of them, shared with 1 other) and that the cake wasn't hers.
+    expect(await items(cara)).toEqual([
+      { name: 'Coffee', amount_cents: 2000, user_ids: [cara.id], others: 1, units: { [cara.id]: 3 } },
+      { name: 'Cake', amount_cents: 1000, user_ids: [], others: 2 },
+    ]);
+    // And only her own share.
+    const shares = (await cara.client.from('expense_splits').select('user_id, amount_cents').eq('expense_id', id)).data;
+    expect(shares).toEqual([{ user_id: cara.id, amount_cents: 1000 }]);
   });
 
   it('only attaches your own photo from the same group', async () => {

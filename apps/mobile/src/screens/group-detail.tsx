@@ -565,6 +565,15 @@ export function GroupDetail({ id, embedded = false, onGone }: { id: string; embe
           />
           <Divider />
           <MenuRow
+            label="Receipts"
+            detail="Every receipt photo in the group, for everyone"
+            onPress={() => {
+              setSheet(null);
+              router.push({ pathname: '/receipts/[groupId]', params: { groupId: group.id } });
+            }}
+          />
+          <Divider />
+          <MenuRow
             label="Your balance, person by person"
             onPress={() => {
               setSheet(null);
