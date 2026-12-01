@@ -11,8 +11,11 @@ import { Platform } from 'react-native';
 import { canScanReceipts } from '@/lib/receipts';
 import { supabase } from '@/lib/supabase';
 
-/** Same packages as receipt scanning, so older builds without them just don't offer a screenshot. */
-export const canAttachScreenshot = canScanReceipts;
+/**
+ * Same packages as receipt scanning, so older phone builds without them just don't offer a
+ * screenshot. In a browser both packages work (a file picker and a canvas).
+ */
+export const canAttachScreenshot = Platform.OS === 'web' || canScanReceipts;
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const picker = () => require('expo-image-picker') as typeof ImagePicker;
@@ -46,8 +49,33 @@ export async function pickScreenshot(): Promise<Screenshot | null> {
   return { uri: saved.uri, base64: saved.base64 };
 }
 
-/** The phone and app version, so a problem can be matched to a build. */
+/** The browser, in a few words: "Chrome 142 on macOS". */
+function browserName(): string | null {
+  if (typeof navigator === 'undefined') return null;
+  const ua = navigator.userAgent;
+  const browser =
+    ua.match(/(Edg|OPR|SamsungBrowser|Firefox|Chrome|CriOS|FxiOS)\/(\d+)/) ?? (/Safari\//.test(ua) ? ua.match(/(Version)\/(\d+)/) : null);
+  const names: Record<string, string> = { Edg: 'Edge', OPR: 'Opera', CriOS: 'Chrome', FxiOS: 'Firefox', Version: 'Safari' };
+  const name = browser ? `${names[browser[1]] ?? browser[1]} ${browser[2]}` : 'Browser';
+  const os = /iPhone|iPad/.test(ua)
+    ? 'iOS'
+    : /Android/.test(ua)
+      ? 'Android'
+      : /Mac OS X/.test(ua)
+        ? 'macOS'
+        : /Windows/.test(ua)
+          ? 'Windows'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : null;
+  return os ? `${name} on ${os}` : name;
+}
+
+/** The phone (or browser) and app version, so a problem can be matched to a build. */
 function deviceDetails() {
+  if (Platform.OS === 'web') {
+    return { appVersion: Constants.expoConfig?.version ?? null, platform: 'web', device: browserName() };
+  }
   const constants = Platform.constants as { Brand?: string; Model?: string };
   const device = [constants.Brand, constants.Model].filter(Boolean).join(' ') || null;
   return {

@@ -8,7 +8,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { ZoomIn } from 'react-native-reanimated';
 
 import { SicName } from '@/components/brand';
@@ -242,7 +242,8 @@ export default function FeedbackScreen() {
           </Card>
 
           <Text variant="caption" muted>
-            It goes to the <SicName /> team with your name, email, app version and phone model, so we can reply and look into it.
+            It goes to the <SicName /> team with your name, email, app version and {Platform.OS === 'web' ? 'browser' : 'phone model'}, so
+            we can reply and look into it.
           </Text>
 
           {error ? <Notice>{error}</Notice> : null}

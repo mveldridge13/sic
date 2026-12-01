@@ -280,7 +280,8 @@ export default function ProfileScreen() {
               {editing === 'payid' ? (
                 <View style={{ gap: space.md, paddingBottom: space.lg }}>
                   <Text variant="caption" muted>
-                    Only shared in AUD groups you own: members see it so they can copy it into their banking app to pay you back. <SicName />
+                    Only shared in AUD groups you own: members see it so they can copy it into their banking app to pay you back.{' '}
+                    <SicName />
                     never moves money.
                   </Text>
                   <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -372,9 +373,9 @@ export default function ProfileScreen() {
             {editing === 'delete' ? (
               <View style={{ gap: space.md, paddingBottom: space.lg }}>
                 <Text variant="caption" muted>
-                  Your name, login, PayID, settings and the receipt photos you took are deleted for good. You don’t need to settle up first: in
-                  each group your place goes to “Deleted member 1” (or 2, 3…), so what you paid and owe still adds up, and payments waiting for
-                  you are confirmed by the group’s owner. Groups you own pass to a co-owner or the longest-standing member.
+                  Your name, login, PayID, settings and the receipt photos you took are deleted for good. You don’t need to settle up first:
+                  in each group your place goes to “Deleted member 1” (or 2, 3…), so what you paid and owe still adds up, and payments
+                  waiting for you are confirmed by the group’s owner. Groups you own pass to a co-owner or the longest-standing member.
                 </Text>
                 <Field
                   label="Your password"
@@ -441,7 +442,7 @@ export default function ProfileScreen() {
                 <Divider />
               </>
             ) : null}
-            {/* In-app guides and feedback: phone app only for now. */}
+            {/* In-app guides: phone app only for now. */}
             {Platform.OS !== 'web' ? (
               <>
                 <SettingRow
@@ -454,10 +455,10 @@ export default function ProfileScreen() {
                   onPress={() => router.push('/help')}
                 />
                 <Divider />
-                <SettingRow label="Send feedback" onPress={() => router.push('/feedback')} />
-                <Divider />
               </>
             ) : null}
+            <SettingRow label="Send feedback" onPress={() => router.push('/feedback')} />
+            <Divider />
             <SettingRow label="Version" value={Constants.expoConfig?.version ?? '—'} />
           </Card>
           <Button kind="secondary" label="Sign out" onPress={signOut} />
