@@ -1,13 +1,16 @@
 /**
- * Pop-up messages and "Are you sure?" questions in a browser.
+ * Pop-up messages and "Are you sure?" questions, in sic's style, on the phone and in a browser.
  *
- * The app asks with React Native's Alert.alert (Close group, Delete, Leave, Undo payment, …). On
- * phones that's the system dialog; in a browser React Native's version does nothing at all, so
- * every confirm button silently failed. On the web, Alert.alert is pointed at this instead: a card
- * in the middle of the page with the same title, message and buttons, in sic's style.
+ * The app asks with React Native's Alert.alert (Close group, Delete, Leave, Undo payment, …).
+ * Alert.alert is pointed at this instead: a card in the middle of the screen with the same title,
+ * message and buttons. In a browser React Native's own version does nothing at all; on phones it
+ * was the grey system dialog, which didn't look like sic.
+ *
+ * On phones the card sits in its own Modal, so it shows above slide-up panels (which are Modals
+ * too); Android's back button counts as Cancel when the pop-up can be dismissed.
  */
 import { useSyncExternalStore } from 'react';
-import { Alert, Pressable, View, type AlertButton } from 'react-native';
+import { Alert, Modal, Platform, Pressable, View, type AlertButton } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 
 import { Button, Text } from '@/components/ui';
@@ -26,12 +29,12 @@ function show(title: string, message?: string, buttons?: AlertButton[], options?
   set({ title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }], cancelable: options?.cancelable ?? true });
 }
 
-/** Point Alert.alert at the web pop-up. Call once, in a browser only. */
-export function installWebAlerts() {
+/** Point Alert.alert at sic's pop-up. Call once, at start-up. */
+export function installSicAlerts() {
   (Alert as { alert: typeof show }).alert = show;
 }
 
-export function WebAlertHost() {
+export function AlertHost() {
   const c = useColors();
   const shown = useSyncExternalStore(
     (l) => {
@@ -52,18 +55,22 @@ export function WebAlertHost() {
   const sideBySide = ordered.length === 2;
   const buttons = sideBySide ? [ordered[1]!, ordered[0]!] : ordered;
 
-  return (
+  const web = Platform.OS === 'web';
+  const dismiss = () => (shown.cancelable ? press(cancel) : undefined);
+  // Inside a Modal, Reanimated's entering animations draw one frame in place first and flicker
+  // (see Sheet), so on phones the Modal fades the whole layer in instead.
+  const layer = (
     <Animated.View
-      entering={FadeIn.duration(120)}
-      exiting={FadeOut.duration(100)}
+      entering={web ? FadeIn.duration(120) : undefined}
+      exiting={web ? FadeOut.duration(100) : undefined}
       style={{ position: 'absolute', inset: 0, zIndex: 100, alignItems: 'center', justifyContent: 'center', padding: space.lg }}>
       <Pressable
         accessibilityLabel="Close"
-        onPress={() => (shown.cancelable ? press(cancel) : undefined)}
+        onPress={dismiss}
         style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(47,40,56,0.45)' }}
       />
       <Animated.View
-        entering={ZoomIn.duration(160)}
+        entering={web ? ZoomIn.duration(160) : undefined}
         accessibilityRole="alert"
         style={{ width: '100%', maxWidth: 400, backgroundColor: c.bg, borderRadius: 28, padding: space.lg, gap: space.md }}>
         <Text variant="title" style={{ fontSize: 22, fontWeight: '800', letterSpacing: -0.3 }}>
@@ -84,5 +91,11 @@ export function WebAlertHost() {
         </View>
       </Animated.View>
     </Animated.View>
+  );
+  if (web) return layer;
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={dismiss}>
+      {layer}
+    </Modal>
   );
 }
