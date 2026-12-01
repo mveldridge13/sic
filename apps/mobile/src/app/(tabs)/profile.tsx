@@ -441,7 +441,7 @@ export default function ProfileScreen() {
                 <Divider />
               </>
             ) : null}
-            {/* In-app guides: phone app only for now. */}
+            {/* In-app guides and feedback: phone app only for now. */}
             {Platform.OS !== 'web' ? (
               <>
                 <SettingRow
@@ -453,6 +453,8 @@ export default function ProfileScreen() {
                   value="Guides"
                   onPress={() => router.push('/help')}
                 />
+                <Divider />
+                <SettingRow label="Send feedback" onPress={() => router.push('/feedback')} />
                 <Divider />
               </>
             ) : null}
