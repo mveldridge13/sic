@@ -11,7 +11,8 @@
 <!--
   A guest's own view of a group: opened from the private link someone in the group shared
   (sic-app.com/g/<link>). No account or app. It shows only what concerns that guest, read through
-  the guest_view database function, and nothing can be changed from here.
+  the guest_view database function. The one thing a guest can do is say they've paid someone back
+  (guest_record_payment), on the same pay screen as the app; it counts once that person confirms it.
 -->
 <style>
   @font-face { font-family: Inter; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/inter-latin.woff2) format('woff2'); }
@@ -62,19 +63,84 @@
   .download { text-align: center; }
   .download button.copy { margin-top: 0; }
   .empty { color: var(--muted); text-align: center; padding: 18px 0; margin: 0; }
-  .pending { font-size: 12px; font-weight: 600; color: var(--muted); background: var(--lavender-soft); padding: 2px 8px; border-radius: 999px; margin-left: 6px; }
   footer { max-width: 560px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: 14px; text-align: center; }
   footer a { color: inherit; }
   .sic { color: var(--deep); font-weight: 700; } .sic-dot { color: var(--red); }
   @media (prefers-color-scheme: dark) { .sic { color: #E6DDF2; } }
   .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+
+  /* ─── Settling up: the same cards and pay screen as the app (you-cards.tsx, settle.tsx) ─── */
+  :root { --alt: #E6DDF2; --coral-soft: #F7DDD8; --primary: #605574; --on-primary: #fff; --border: #EADDD7; --danger: #B8433A; }
+  @media (prefers-color-scheme: dark) {
+    :root { --alt: #3A3148; --coral-soft: #4A3036; --primary: #CFC3E6; --on-primary: #2A2238; --border: #3E3548; --danger: #FF9C8F; }
+  }
+  .you { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 22px; background: var(--alt); margin-bottom: 10px; }
+  .you.owed { background: var(--coral-soft); }
+  .you .grow { gap: 1px; }
+  .you .who { font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .you .big { font-size: 22px; font-weight: 800; letter-spacing: -0.4px; font-variant-numeric: tabular-nums; }
+  .you .wait { font-size: 13px; color: var(--muted); }
+  .avatar { flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .pill { flex: none; border: 0; border-radius: 999px; padding: 10px 14px; background: var(--primary); color: var(--on-primary);
+          font: 700 14px Inter, system-ui, sans-serif; cursor: pointer; transition: transform .12s; }
+  .pill:active { transform: scale(.94); }
+  .hint { color: var(--muted); font-size: 13px; margin: 2px 4px 0; }
+  .link { background: none; border: 0; padding: 4px; color: var(--primary); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+  .notice { background: var(--alt); border: 1px solid var(--border); border-radius: 14px; padding: 12px; font-size: 14px; font-weight: 600; margin: 0 0 14px; }
+  .notice.error { background: rgba(184,67,58,.08); border-color: rgba(184,67,58,.3); color: var(--danger); }
+
+  .pay-screen { padding-top: 6px; }
+  .pay-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .close { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--alt); color: var(--text); font-size: 18px; cursor: pointer; }
+  .pay-title { font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -0.5px; margin: 2px 0 22px; }
+  .pay-screen > .card { margin-bottom: 16px; }
+  .flow { display: flex; align-items: center; gap: 8px; margin-bottom: 22px; }
+  .flow .person { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; max-width: 96px; text-align: center; }
+  .lane { flex: 1; height: 44px; position: relative; }
+  .lane::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 3px dotted var(--border); }
+  .coin { position: absolute; top: 6px; left: 0; font-size: 26px; animation: coin 2.2s ease-in-out infinite; }
+  @keyframes coin { 0% { left: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { left: calc(100% - 30px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .coin { animation: none; left: calc(50% - 15px); } }
+  .amount-box { text-align: center; }
+  .amount { font-size: 60px; line-height: 68px; font-weight: 800; letter-spacing: -2px; font-variant-numeric: tabular-nums; margin: 0; }
+  input.amount { width: 100%; max-width: 320px; border: 0; background: none; color: var(--text); text-align: center; font-family: inherit; padding: 0; outline: none; }
+  input.amount:focus { box-shadow: 0 2px 0 var(--primary); }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .chip { border: 0; border-radius: 999px; padding: 10px 16px; background: var(--alt); color: var(--text); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+  .payid-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 16px; display: grid; gap: 12px; }
+  .payid-card .tag { background: #F3EEF9; color: #2F2838; border-radius: 999px; padding: 2px 8px; font-size: 13px; font-weight: 700; }
+  .payid-card .head { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; }
+  .payid-card .line { display: flex; align-items: center; gap: 12px; }
+  .payid-card .cap { font-size: 13px; color: var(--muted); }
+  .payid-card .val { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; word-break: break-all; }
+  .copy2 { flex: none; border: 1px solid var(--border); background: var(--surface); color: var(--primary); border-radius: 999px; padding: 8px 12px; font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; }
+  .copy2.done { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .field { display: grid; gap: 6px; margin-bottom: 14px; }
+  .field label { font-size: 14px; font-weight: 600; }
+  .field input { border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; font: 16px Inter, system-ui, sans-serif; background: var(--surface); color: var(--text); }
+  .center { text-align: center; }
+  .slider { position: relative; height: 64px; border-radius: 999px; background: var(--alt); overflow: hidden; user-select: none; margin: 4px 0 12px; }
+  .slider.off { opacity: .5; }
+  .slider .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 64px; border-radius: 999px; background: #F7DDD8; }
+  .slider .label { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 56px; font-size: 17px; font-weight: 600; color: var(--muted); pointer-events: none; }
+  .slider .knob { position: absolute; left: 4px; top: 4px; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--primary); color: var(--on-primary);
+                  font-size: 24px; font-weight: 700; cursor: grab; touch-action: none; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .slider.off .knob { cursor: default; }
+  .caption { font-size: 13px; color: var(--muted); margin: 0; }
+  .done-screen { text-align: center; padding: 40px 12px 8px; display: grid; gap: 12px; justify-items: center; }
+  .done-screen .badge { width: 112px; height: 112px; border-radius: 50%; background: var(--alt); display: grid; place-items: center; font-size: 52px; animation: zoom .45s cubic-bezier(.3,1.5,.6,1) both; }
+  .done-screen h2 { font-size: 28px; line-height: 34px; margin: 0; animation: zoom .45s .12s cubic-bezier(.3,1.5,.6,1) both; }
+  @keyframes zoom { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .big-button { width: 100%; min-height: 54px; border: 0; border-radius: 999px; background: var(--primary); color: var(--on-primary); font: 600 17px Inter, system-ui, sans-serif; cursor: pointer; margin-top: 18px; }
+  .row .cancel { margin-top: 2px; }
 </style>
 </head>
 <body>
 <header>
   <div class="bar">
     <a href="/" aria-label="sic. home"><img src="/logo-full-light.png" alt="sic."></a>
-    <span class="tag">View only</span>
+    <span class="tag">Guest</span>
   </div>
 </header>
 <main id="main"><div class="card loading">Loading…</div></main>
@@ -172,18 +238,220 @@
 
   if (!token) return fail('The link looks incomplete. Try copying the whole link again.');
 
-  fetch(API + '/rest/v1/rpc/guest_view', {
-    method: 'POST',
-    headers: { apikey: KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_token: token }),
-  })
-    .then(function (r) { return r.json().then(function (body) { return { ok: r.ok, body: body }; }); })
-    .then(function (res) {
-      // The database says "This link isn’t working any more. Ask …": the heading already says the first part.
-      if (!res.ok) return fail(res.body && res.body.code === '22023' ? res.body.message.replace(/^This link isn’t working any more\.\s*/, '') : 'Something went wrong. Try again in a moment.');
-      render(res.body);
-    })
-    .catch(function () { fail('Couldn’t reach sic. Check your connection and try again.'); });
+  function rpc(name, args) {
+    return fetch(API + '/rest/v1/rpc/' + name, {
+      method: 'POST',
+      headers: { apikey: KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    }).then(function (r) {
+      return r.text().then(function (text) {
+        var body = text ? JSON.parse(text) : null;
+        return { ok: r.ok, body: body };
+      });
+    });
+  }
+
+  function load() {
+    return rpc('guest_view', { p_token: token })
+      .then(function (res) {
+        // The database says "This link isn’t working any more. Ask …": the heading already says the first part.
+        if (!res.ok) return fail(res.body && res.body.code === '22023' ? res.body.message.replace(/^This link isn’t working any more\.\s*/, '') : 'Something went wrong. Try again in a moment.');
+        render(res.body);
+      })
+      .catch(function () { fail('Couldn’t reach sic. Check your connection and try again.'); });
+  }
+  load();
+
+  // ─── Avatars: the app's colours, picked from the person's id the same way (theme groupColor) ───
+  var AVATAR_COLORS = ['#5B8BD9', '#3A9E9A', '#8A6CC9', '#D9785F', '#C9607A', '#5E9B6B', '#C1922E', '#6B7BE0'];
+  function avatarColor(id) {
+    var h = 0;
+    for (var i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0;
+    return AVATAR_COLORS[h % AVATAR_COLORS.length];
+  }
+  function avatar(name, id, size) {
+    return '<div class="avatar" aria-hidden="true" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) +
+      'px;background:' + avatarColor(String(id || name)) + '">' + esc(String(name || '?').slice(0, 1).toUpperCase()) + '</div>';
+  }
+  // "30.00" from cents, and back; null when it isn't an amount.
+  function toText(minor) { return (minor / 100).toFixed(2); }
+  function parseCents(text) {
+    var m = /^(\d+)(?:\.(\d{0,2}))?$/.exec(String(text).trim().replace(/[,$\s]/g, ''));
+    if (!m) return null;
+    return Number(m[1]) * 100 + Number((m[2] || '').padEnd(2, '0'));
+  }
+  function copyText(text, btn, label) {
+    var done = function () { btn.textContent = 'Copied ✓'; btn.classList.add('done'); setTimeout(function () { btn.textContent = label; btn.classList.remove('done'); }, 2000); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { prompt('Copy:', text); });
+    else prompt('Copy:', text);
+  }
+  var PAYID_LABEL = { phone: 'Mobile', email: 'Email', abn: 'ABN' };
+
+  // ─── Pay someone back: the app's Pay back screen (settle.tsx), on the web ───
+  function payScreen(v, t) {
+    var cur = v.group.currency;
+    var m = function (x) { return money(x, cur); };
+    var to = first(t.to);
+    var groupLabel = (v.group.icon ? v.group.icon + ' ' : '') + v.group.name;
+    var suggested = Math.max(0, t.amount - t.sent);
+    var state = { text: toText(suggested), changing: false, noting: false, note: '', saving: false, error: null };
+    history.pushState({ pay: true }, '');
+    window.scrollTo(0, 0);
+
+    function top(title) {
+      return '<div class="pay-top"><p class="eyebrow" style="margin:0">' + esc(groupLabel) + '</p>' +
+        '<button class="close" type="button" id="close" aria-label="Close">✕</button></div>' +
+        '<h1 class="pay-title">' + title + '</h1>';
+    }
+
+    function draw() {
+      // Everything owed is already sent and waiting: nothing to pay, no slider.
+      if (suggested <= 0) {
+        main.innerHTML = '<section class="pay-screen card">' + top('⏳ Waiting for ' + esc(to)) +
+          '<p class="notice">You’ve already sent ' + m(t.sent) + ' to ' + esc(to) + '. It counts once ' + esc(to) +
+          ' confirms it arrived, so there’s nothing more to pay.</p>' +
+          '<p class="caption">Sent one by mistake? Cancel it under Payments.</p>' +
+          '<button class="big-button" type="button" id="done">Done</button></section>';
+        main.querySelector('#done').onclick = back;
+        main.querySelector('#close').onclick = back;
+        return;
+      }
+      var cents = parseCents(state.text);
+      var valid = cents != null && cents > 0;
+      var over = valid && cents > suggested;
+      var partial = valid && cents < suggested;
+      var half = Math.ceil(suggested / 2);
+      var html = '<section class="pay-screen"><div class="card">' + top('Pay ' + esc(to) + ' back') +
+        '<div class="flow"><div class="person">' + avatar(v.guest, v.guest_id, 60) + 'You</div>' +
+        '<div class="lane"><span class="coin" aria-hidden="true">💸</span></div>' +
+        '<div class="person">' + avatar(t.to, t.to_id, 60) + esc(to) + '</div></div>' +
+        '<div class="amount-box">' +
+        (state.changing
+          ? '<input class="amount" id="amount" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Amount in ' + esc(cur) + '" value="' + esc(state.text) + '">'
+          : '<p class="amount">' + m(valid ? cents : 0) + '</p>') +
+        '<p class="sub" id="amount-hint">' +
+        (partial ? m(suggested - cents) + ' will still be left.'
+          : over ? 'That’s more than the ' + m(suggested) + ' you owe.'
+          : 'That clears it. You’ll be square.') + '</p>' +
+        (state.changing
+          ? '<div class="chips"><button class="chip" type="button" data-set="' + suggested + '" aria-pressed="' + (cents === suggested) + '">All ' + m(suggested) + '</button>' +
+            '<button class="chip" type="button" data-set="' + half + '" aria-pressed="' + (cents === half) + '">Half ' + m(half) + '</button></div>'
+          : '<button class="link" type="button" id="change">Pay a different amount</button>') +
+        '</div></div>';
+
+      if (t.to_owner && v.payid) {
+        var p = v.payid;
+        html += '<div class="payid-card"><div class="head"><span class="tag">PayID</span>Pay ' + esc(to) + ' by PayID</div>' +
+          '<div class="line"><div class="grow"><div class="cap">' + (PAYID_LABEL[p.type] || 'PayID') + '</div>' +
+          '<div class="val">' + esc(payidShown(p)) + '</div></div>' +
+          '<button class="copy2" type="button" data-copy="' + esc(payidCopy(p)) + '" aria-label="Copy PayID">Copy</button></div>' +
+          (valid ? '<div class="line"><div class="grow"><div class="cap">Amount</div><div class="val">' + m(cents) + '</div></div>' +
+            '<button class="copy2" type="button" data-copy="' + toText(cents) + '" aria-label="Copy amount">Copy</button></div>' : '') +
+          '<div class="cap">' + (p.account_name
+            ? 'Their bank should show the name “' + esc(p.account_name) + '”. Check it matches before you pay.'
+            : 'Check the name your bank shows matches before you pay. <span class="sic">sic<span class="sic-dot">.</span></span> doesn’t verify PayIDs.') +
+          '</div></div><p class="hint" style="margin:8px 4px 18px">Pay in your banking app, then slide below.</p>';
+      }
+
+      if (t.sent > 0) html += '<p class="notice">⏳ ' + m(t.sent) + ' already sent, waiting for ' + esc(to) + ' to confirm. This is what’s left.</p>';
+      html += state.noting
+        ? '<div class="field"><label for="note">Note (optional)</label><input id="note" maxlength="280" placeholder="e.g. Bank transfer, cash at dinner" value="' + esc(state.note) + '"></div>'
+        : '<p class="center" style="margin:0 0 14px"><button class="link" type="button" id="add-note">＋ Add a note</button></p>';
+      if (state.error) html += '<p class="notice error">' + esc(state.error) + '</p>';
+      var off = !valid || over || state.saving;
+      html += '<div class="slider' + (off ? ' off' : '') + '" id="slider"><div class="fill"></div>' +
+        '<div class="label">' + (state.saving ? 'Saving…' : 'Slide when you’ve paid') + '</div>' +
+        '<button class="knob" type="button" aria-label="Slide when you’ve paid"' + (off ? ' disabled' : '') + '>→</button></div>' +
+        '<p class="caption center"><span class="sic">sic<span class="sic-dot">.</span></span> never moves money. ' + esc(to) + ' will be asked to confirm it arrived.</p>' +
+        '</section>';
+      main.innerHTML = html;
+
+      main.querySelector('#close').onclick = back;
+      var change = main.querySelector('#change');
+      if (change) change.onclick = function () { state.changing = true; draw(); focusAmount(); };
+      var input = main.querySelector('#amount');
+      if (input) input.oninput = function () { state.text = input.value; redrawKeepingFocus(); };
+      main.querySelectorAll('.chip').forEach(function (chip) {
+        chip.onclick = function () { state.text = toText(Number(chip.getAttribute('data-set'))); draw(); };
+      });
+      main.querySelectorAll('.copy2').forEach(function (btn) {
+        btn.onclick = function () { copyText(btn.getAttribute('data-copy'), btn, 'Copy'); };
+      });
+      var addNote = main.querySelector('#add-note');
+      if (addNote) addNote.onclick = function () { state.noting = true; draw(); main.querySelector('#note').focus(); };
+      var note = main.querySelector('#note');
+      if (note) note.oninput = function () { state.note = note.value; };
+      if (!off) slider(main.querySelector('#slider'), function () { save(cents); });
+    }
+    function focusAmount() { var i = main.querySelector('#amount'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+    function redrawKeepingFocus() { draw(); focusAmount(); }
+
+    function save(cents) {
+      state.saving = true; state.error = null; draw();
+      rpc('guest_record_payment', { p_token: token, p_to_user_id: t.to_id, p_amount_cents: cents, p_note: state.note || null })
+        .then(function (res) {
+          if (!res.ok) { state.saving = false; state.error = (res.body && res.body.message) || 'Couldn’t save that. Please try again.'; return draw(); }
+          sent(cents);
+        })
+        .catch(function () { state.saving = false; state.error = 'Couldn’t reach sic. Check your connection and try again.'; draw(); });
+    }
+
+    // Done: the calm "waiting" screen, as in the app.
+    function sent(cents) {
+      main.innerHTML = '<section class="card done-screen"><div class="badge">⏳</div>' +
+        '<h2>Sent to ' + esc(to) + ' to confirm</h2>' +
+        '<p class="sub" style="margin:0">' + m(cents) + ' · ' + esc(groupLabel) + '</p>' +
+        '<p class="caption">It counts once ' + esc(to) + ' confirms it arrived. We’ve let them know.</p>' +
+        '<button class="big-button" type="button" id="done">Done</button></section>';
+      main.querySelector('#done').onclick = back;
+    }
+
+    function back() {
+      window.onpopstate = null;
+      if (history.state && history.state.pay) history.back();
+      main.innerHTML = '<div class="card loading">Loading…</div>';
+      load();
+    }
+    // The browser's back button closes the pay screen too.
+    window.onpopstate = function () { window.onpopstate = null; main.innerHTML = '<div class="card loading">Loading…</div>'; load(); };
+    foot.hidden = true;
+    draw();
+  }
+
+  // The slide-to-confirm control (fun.tsx's SlideToConfirm): drag the knob to the end.
+  // The knob is a button, so a keyboard or screen reader can press it instead.
+  function slider(el, onConfirm) {
+    var knob = el.querySelector('.knob'), fill = el.querySelector('.fill'), label = el.querySelector('.label');
+    var KNOB = 56, PAD = 4, startX = 0, dx = 0, dragging = false, done = false, moved = false;
+    var max = function () { return Math.max(0, el.clientWidth - KNOB - PAD * 2); };
+    function set(x, animate) {
+      var t = animate ? 'transform .2s cubic-bezier(.3,1.4,.6,1), width .2s' : 'none';
+      knob.style.transition = t; fill.style.transition = t;
+      knob.style.transform = 'translateX(' + x + 'px)';
+      fill.style.width = (KNOB + PAD * 2 + x) + 'px';
+      label.style.opacity = String(Math.max(0, 1 - x / (max() * 0.6 || 1)));
+    }
+    function finish() { done = true; set(max(), true); setTimeout(onConfirm, 150); }
+    knob.addEventListener('pointerdown', function (e) {
+      if (done) return;
+      knob.setPointerCapture(e.pointerId);
+      dragging = true; moved = false; startX = e.pageX; dx = 0;
+    });
+    knob.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      dx = e.pageX - startX;
+      if (Math.abs(dx) > 4) moved = true;
+      set(Math.max(0, Math.min(max(), dx)), false);
+    });
+    knob.addEventListener('pointerup', function () {
+      if (!dragging) return;
+      dragging = false;
+      if (dx > max() * 0.85) finish(); else set(0, true);
+    });
+    knob.addEventListener('pointercancel', function () { dragging = false; set(0, true); });
+    // Enter or Space on the focused knob (a click with no drag) also confirms.
+    knob.addEventListener('click', function (e) { if (!done && !moved && e.detail === 0) finish(); });
+  }
 
   function render(v) {
     var cur = v.group.currency;
@@ -204,19 +472,24 @@
       '</section>';
 
     // ─── How to settle ───
+    // One card per person, like the app: "You owe Olive $30.00 [Pay back]" or "Sam owes you $12.00".
     if (v.transfers.length) {
-      html += '<h2>' + (b < 0 ? 'How to settle up' : 'Who pays you') + '</h2><section class="card">';
+      var tellThem = false;
+      html += '<h2>Settle up</h2>';
       v.transfers.forEach(function (t, i) {
-        var line = t.guest_pays ? 'Pay ' + esc(first(t.to)) : esc(first(t.from)) + ' pays you';
-        html += '<div class="pay"' + (i ? ' style="margin-top:14px"' : '') + '><span>' + line + '</span><strong>' + m(t.amount) + '</strong></div>';
-        if (t.guest_pays && t.to_owner && v.payid) {
-          html += '<div class="payid"><div class="label">' + esc(first(t.to)) + '’s PayID</div>' +
-            '<div class="value">' + esc(payidShown(v.payid)) + '</div>' +
-            (v.payid.account_name ? '<div class="name">Check your bank shows the name ' + esc(v.payid.account_name) + '</div>' : '') +
-            '<button class="copy" type="button" data-copy="' + esc(payidCopy(v.payid)) + '">Copy PayID</button></div>';
-        }
+        var other = t.guest_pays ? t.to : t.from;
+        var otherId = t.guest_pays ? t.to_id : t.from_id;
+        var sentAll = t.sent >= t.amount;
+        html += '<div class="you' + (t.guest_pays ? '' : ' owed') + '">' + avatar(other, otherId, 46) +
+          '<div class="grow"><div class="who">' + (t.guest_pays ? 'You owe ' + esc(first(other)) : esc(first(other)) + ' owes you') + '</div>' +
+          '<div class="big">' + m(t.amount) + '</div>' +
+          (t.sent > 0 ? '<div class="wait">⏳ ' + m(t.sent) + ' sent, waiting for ' + esc(first(other)) + ' to confirm</div>' : '') +
+          '</div>' +
+          (t.can_pay && !sentAll ? '<button class="pill" type="button" data-pay="' + i + '">' + (t.sent > 0 ? 'Pay the rest' : 'Pay back') + '</button>' : '') +
+          '</div>';
+        if (t.guest_pays && !t.can_pay) tellThem = true;
       });
-      html += '<p class="note">Once you’ve paid, let them know so they can record it. It shows here when they do.</p></section>';
+      if (tellThem) html += '<p class="hint">Once you’ve paid, let them know so they can record it. It shows here when they do.</p>';
     }
 
     // ─── Expenses ───
@@ -237,9 +510,10 @@
       html += '<h2>Payments</h2><section class="card list">';
       v.payments.forEach(function (p) {
         var line = p.guest_paid ? 'You paid ' + esc(first(p.to)) : esc(first(p.from)) + ' paid you';
-        html += '<div class="row"><div class="emoji">💸</div><div class="grow"><div class="title">' + line +
-          (p.pending ? '<span class="pending">waiting to be confirmed</span>' : '') + '</div>' +
-          '<div class="meta">' + day(p.date) + '</div></div><div class="amt">' + m(p.amount) + '</div></div>';
+        html += '<div class="row"><div class="emoji">💸</div><div class="grow"><div class="title">' + line + '</div>' +
+          '<div class="meta">' + day(p.date) + (p.pending ? ' · ⏳ waiting to be confirmed' : '') + '</div>' +
+          (p.can_cancel ? '<div class="cancel" data-cancel="' + esc(p.id) + '"><button class="link" type="button" style="padding:0">Cancel</button></div>' : '') +
+          '</div><div class="amt">' + m(p.amount) + '</div></div>';
       });
       html += '</section>';
     }
@@ -251,18 +525,30 @@
     main.innerHTML = html;
     document.getElementById('csv').addEventListener('click', function () { downloadCsv(v); });
     foot.hidden = false;
-    foot.innerHTML = 'This is a view-only link to your part of ' + esc(v.group.name) + '. Don’t share it: anyone with it can see this page.' +
+    main.querySelectorAll('[data-pay]').forEach(function (btn) {
+      btn.addEventListener('click', function () { payScreen(v, v.transfers[Number(btn.getAttribute('data-pay'))]); });
+    });
+    // Cancel a payment that's still waiting: asks once, in place.
+    main.querySelectorAll('[data-cancel]').forEach(function (box) {
+      var id = box.getAttribute('data-cancel');
+      box.querySelector('button').addEventListener('click', function () {
+        box.innerHTML = '<span class="meta">Cancel this payment? </span>' +
+          '<button class="link" type="button" data-yes style="padding:0 6px;color:var(--danger)">Yes, cancel it</button>' +
+          '<button class="link" type="button" data-no style="padding:0 6px">Keep</button>';
+        box.querySelector('[data-no]').onclick = function () { render(v); };
+        box.querySelector('[data-yes]').onclick = function () {
+          box.innerHTML = '<span class="meta">Cancelling…</span>';
+          rpc('guest_cancel_payment', { p_token: token, p_settlement_id: id }).then(function (res) {
+            if (!res.ok) box.innerHTML = '<span class="meta" style="color:var(--danger)">' + esc((res.body && res.body.message) || 'Couldn’t cancel it. Please try again.') + '</span>';
+            else load();
+          }, function () { box.innerHTML = '<span class="meta" style="color:var(--danger)">Couldn’t reach sic. Check your connection.</span>'; });
+        };
+      });
+    });
+    foot.innerHTML = 'This is your private link to your part of ' + esc(v.group.name) + '. Don’t share it: anyone with it can see this page.' +
       '<br><br>Want to add expenses too? Ask ' + esc(first(v.owner) || 'the group') + ' to invite you to <span class="sic">sic<span class="sic-dot">.</span></span>' +
       ' Everything here comes with you. · <a href="/">About <span class="sic">sic<span class="sic-dot">.</span></span></a>';
 
-    main.querySelectorAll('button.copy').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var text = btn.getAttribute('data-copy');
-        var done = function () { btn.textContent = 'Copied ✓'; setTimeout(function () { btn.textContent = 'Copy PayID'; }, 1800); };
-        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { prompt('Copy the PayID:', text); });
-        else prompt('Copy the PayID:', text);
-      });
-    });
   }
 })();
 </script>

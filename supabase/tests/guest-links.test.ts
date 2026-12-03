@@ -89,7 +89,9 @@ describe('Guest links', () => {
     expect(data.expenses[0]).toMatchObject({ amount: 9000, share: 3000, payer: 'LinkOlive', paid_by_guest: false });
     expect(data.payments).toHaveLength(1);
     expect(data.payments[0]).toMatchObject({ amount: 1000, guest_paid: true, pending: false });
-    expect(data.transfers).toEqual([{ from: 'Jamie', to: 'LinkOlive', amount: 2000, guest_pays: true, to_owner: true }]);
+    expect(data.transfers).toEqual([
+      { from: 'Jamie', to: 'LinkOlive', amount: 2000, guest_pays: true, to_owner: true, from_id: jamie, to_id: olive.id, sent: 0, can_pay: true },
+    ]);
   });
 
   it('shows the owner’s PayID when the guest owes the owner', async () => {
@@ -113,7 +115,9 @@ describe('Guest links', () => {
     });
     const t = (await max.client.rpc('guest_link', { p_group_id: g.id, p_guest_id: kim })).data;
     const { data } = await view(t);
-    expect(data.transfers).toEqual([{ from: 'Kim', to: 'LinkMax', amount: 2000, guest_pays: true, to_owner: false }]);
+    expect(data.transfers).toEqual([
+      { from: 'Kim', to: 'LinkMax', amount: 2000, guest_pays: true, to_owner: false, from_id: kim, to_id: max.id, sent: 0, can_pay: true },
+    ]);
     expect(data.payid).toBeNull();
   });
 
