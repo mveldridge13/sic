@@ -54,7 +54,8 @@
           "microphonePermission": false
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "./plugins/with-upload-signing"
     ],
     "experiments": {
       "typedRoutes": true,
