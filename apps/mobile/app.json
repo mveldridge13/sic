@@ -55,7 +55,15 @@
         }
       ],
       "expo-sharing",
-      "./plugins/with-upload-signing"
+      "./plugins/with-upload-signing",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "trend-k2",
+          "project": "sic-mobile"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

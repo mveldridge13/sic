@@ -9,10 +9,14 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { OfflineBar } from '@/components/offline-bar';
 import { AlertHost, installSicAlerts } from '@/components/alert';
 import { useAuth } from '@/lib/auth';
+import { startCrashReports } from '@/lib/crash-reports';
 import { TALLY_KEY } from '@/lib/data';
 import { flushOutbox, forgetCache, setRefresher, whenReconnected } from '@/lib/offline';
 import { emptyReceiptTrash } from '@/lib/receipts';
 import { brand, useColors } from '@/theme';
+
+// First, so a crash during startup is reported too (phone store/tester builds only).
+startCrashReports();
 
 SplashScreen.preventAutoHideAsync();
 // Fade the purple splash into the first screen (which also starts purple) instead of cutting to it.
