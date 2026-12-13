@@ -1,6 +1,8 @@
 # sic
 
-**Split simply. Settle easily.**
+**sharing is caring.**
+
+Keep track of shared expenses without the awkward maths.
 
 sic is a shared-money app: shared expenses, group balances and settlements. It is deliberately
 **not** a budgeting app, so there are no budgets or personal finance dashboards.

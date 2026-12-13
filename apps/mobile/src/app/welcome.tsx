@@ -12,81 +12,6 @@ import { CONTENT_MAX_WIDTH } from '@/lib/layout';
 
 const onDeepMuted = brand.onDeepMuted;
 
-/** Static preview of what sic shows, so the first screen explains the product. */
-function PreviewCard() {
-  const rows = [
-    { name: 'Sam', note: 'owes you', amount: '$42.50', color: brand.accent },
-    { name: 'Priya', note: 'owes you', amount: '$82.00', color: brand.accent },
-    { name: 'You', note: 'owe Leo', amount: '$18.25', color: brand.oweOnDeep },
-  ];
-  return (
-    <View
-      style={{
-        backgroundColor: 'rgba(255,255,255,0.06)',
-        borderColor: 'rgba(255,255,255,0.12)',
-        borderWidth: 1,
-        borderRadius: radius.lg,
-        padding: space.lg,
-        gap: space.md,
-      }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-        }}>
-        <Text variant="label" color={onDeepMuted}>
-          Lisbon trip
-        </Text>
-        <Text variant="caption" color={onDeepMuted}>
-          4 people
-        </Text>
-      </View>
-      <View>
-        <Text variant="caption" color={onDeepMuted}>
-          You are owed
-        </Text>
-        <Text
-          style={{
-            fontSize: 32,
-            fontWeight: '800',
-            color: brand.onDeep,
-            fontVariant: ['tabular-nums'],
-          }}>
-          $106.25
-        </Text>
-      </View>
-      <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.1)' }} />
-      {rows.map((r) => (
-        <View key={r.name} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <View
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 16,
-              backgroundColor: brand.tintOnDeep,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-            <Text variant="label" color={brand.accent}>
-              {r.name[0]}
-            </Text>
-          </View>
-          <Text variant="body" color={brand.onDeep} style={{ flex: 1 }}>
-            {r.name}{' '}
-            <Text variant="body" color={onDeepMuted}>
-              {r.note}
-            </Text>
-          </Text>
-          <Text variant="heading" color={r.color} style={{ fontVariant: ['tabular-nums'] }}>
-            {r.amount}
-          </Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 export default function WelcomeScreen() {
   const pending = usePendingInvite((state) => state.token);
   useLightStatusBar();
@@ -118,16 +43,15 @@ export default function WelcomeScreen() {
         <View style={{ gap: space.xl }}>
           <View style={{ gap: space.md }}>
             <Text variant="hero" color={brand.onDeep}>
-              Split simply.{'\n'}
+              sharing is{'\n'}
               <Text variant="hero" color={brand.accent}>
-                Settle easily.
+                caring<Text variant="hero" color={brand.slash}>.</Text>
               </Text>
             </Text>
             <Text variant="body" color={onDeepMuted}>
-              Shared expenses for trips, flatmates and friends. Always know who owes whom.
+              Keep track of shared expenses without the awkward maths.
             </Text>
           </View>
-          <PreviewCard />
         </View>
 
         <View style={{ gap: space.md }}>

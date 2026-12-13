@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { AppState, Platform, useColorScheme } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -93,8 +92,6 @@ export default function RootLayout() {
               border: c.border,
             },
           }}>
-          {/* Every screen has a navy top, so the status bar stays light. Flipping it per screen made it flicker. */}
-          <StatusBar style="light" />
           <Stack
             screenOptions={{
               headerShown: false,
