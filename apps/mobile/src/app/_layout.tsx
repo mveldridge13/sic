@@ -102,7 +102,8 @@ export default function RootLayout() {
               animation: 'slide_from_right',
               contentStyle: { backgroundColor: brand.deep },
             }}>
-            <Stack.Protected guard={signedIn}>
+            {/* Signed out: go to Welcome. Without redirectTo, Expo Router picks the first screen alphabetically (Export). */}
+            <Stack.Protected guard={signedIn} redirectTo="/welcome">
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
               <Stack.Screen name="group/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="expense/[id]" options={{ headerShown: false }} />
