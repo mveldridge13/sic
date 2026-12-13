@@ -10,6 +10,7 @@ import { Gutter, HeroScreen, SectionTitle } from '@/components/dashboard';
 import { Avatar, Button, Card, Chip, Divider, Field, Notice, Text } from '@/components/ui';
 import { useMyEmail, useMyId } from '@/lib/auth';
 import { CURRENCIES } from '@/lib/currencies';
+import { PRIVACY_URL, TERMS_URL, openLegalPage } from '@/lib/legal';
 import { PAYID_CURRENCY, useRemovePayId, useSetPayId, useSetReceiptScanConsent, useTallyData, useUpdateProfile } from '@/lib/data';
 import { forgetAccount } from '@/lib/offline';
 import { canScanReceipts, emptyReceiptTrash } from '@/lib/receipts';
@@ -458,6 +459,10 @@ export default function ProfileScreen() {
               </>
             ) : null}
             <SettingRow label="Send feedback" onPress={() => router.push('/feedback')} />
+            <Divider />
+            <SettingRow label="Privacy policy" onPress={() => openLegalPage(PRIVACY_URL)} />
+            <Divider />
+            <SettingRow label="Terms of use" onPress={() => openLegalPage(TERMS_URL)} />
             <Divider />
             <SettingRow label="Version" value={Constants.expoConfig?.version ?? '—'} />
           </Card>

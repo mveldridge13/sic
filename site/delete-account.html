@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delete your account · sic.</title>
+<meta name="description" content="How to delete your sic. account and what happens to your information.">
+<meta name="theme-color" content="#605574">
+<link rel="icon" href="favicon.png">
+<style>
+  @font-face { font-family: Inter; font-style: normal; font-weight: 400 800; font-display: swap; src: url(/fonts/inter-latin.woff2) format('woff2'); }
+  :root {
+    --deep: #605574; --red: #EF4444; --cream: #FAF0EB; --lavender-soft: #F3EEF9; --coral: #E4928A;
+    --text: #2F2838; --muted: #6E6478; --surface: #FFFFFF; --line: #E6DDF2; --bg: var(--cream);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1E1A24; --surface: #28222F; --lavender-soft: #3A3148; --text: #F4ECF0; --muted: #B5A9BD; --line: #3A3148; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  header { background: var(--deep); color: #fff; }
+  header .wrap { max-width: 1080px; display: flex; align-items: center; justify-content: space-between; padding-top: 22px; padding-bottom: 22px; }
+  header img { width: 124px; display: block; }
+  header a.back { font-weight: 600; font-size: 15px; text-decoration: none; opacity: .9; }
+  header a.back:hover { opacity: 1; text-decoration: underline; }
+  main { padding: 56px 0 72px; }
+  h1 { font-size: clamp(34px, 5vw, 46px); letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 8px; }
+  .updated { color: var(--muted); margin: 0 0 32px; font-size: 15px; }
+  h3 { font-size: 19px; margin: 28px 0 6px; }
+  h2 { font-size: 24px; letter-spacing: -0.01em; margin: 48px 0 10px; }
+  p, li { color: var(--text); }
+  .lead { color: var(--muted); }
+  ul { padding-left: 22px; }
+  li { margin: 8px 0; }
+  .summary { background: var(--lavender-soft); border-radius: 22px; padding: 22px 26px; }
+  .summary ul { margin: 12px 0; }
+  .summary > :first-child { margin-top: 0; }
+  .summary > :last-child { margin-bottom: 0; }
+  .table { overflow-x: auto; margin: 16px 0; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  th { font-weight: 700; background: var(--lavender-soft); }
+  tr:last-child td { border-bottom: 0; }
+  footer { padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
+
+  /* "sic." in running text: brand purple with the red full stop (cream on purple areas). */
+  .sic { color: var(--deep); font-weight: 700; white-space: nowrap; }
+  .sic-dot { color: var(--red); }
+  .hero .sic, .band .sic, header .sic { color: #fff; }
+  @media (prefers-color-scheme: dark) { .sic { color: #E6DDF2; } }
+  .promises { list-style: none; padding: 0; display: grid; gap: 10px; margin: 14px 0; }
+  .promises li { margin: 0; padding-left: 30px; position: relative; }
+  .promises li::before { content: "✓"; position: absolute; left: 0; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--deep); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; }
+  mark.tbc { background: #FDE68A; color: #2F2838; border-radius: 4px; padding: 0 4px; }
+  ol { padding-left: 22px; }
+  footer a { margin-left: 4px; }
+</style>
+
+<body>
+
+<header>
+  <div class="wrap">
+    <a href="/" aria-label="sic. home"><img src="logo-full-light.png" alt="sic. sharing is caring"></a>
+    <a class="back" href="/">← Back to home</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+  <h1>Delete your account</h1>
+  <p class="updated">How to delete your <span class="sic">sic<span class="sic-dot">.</span></span> account and what happens to your information</p>
+
+  <div class="summary">
+    <p>You don't need to settle up first. Deleting your account can't be undone.</p>
+  </div>
+
+  <h2 id="in-the-app">In the app</h2>
+  <ol>
+    <li>Open <span class="sic">sic<span class="sic-dot">.</span></span> and go to <strong>Profile</strong>.</li>
+    <li>Under Security, tap <strong>Delete account</strong>.</li>
+    <li>Enter your password and confirm.</li>
+  </ol>
+
+  <h2 id="on-the-web">On the web</h2>
+  <p>Don't have the app any more? <a href="/app/sign-in">Log in at sic-app.com</a>, go to <strong>Profile</strong> and choose <strong>Delete account</strong>. It works the same way.</p>
+
+  <h2 id="by-email">By email</h2>
+  <p>If you can't log in, email <a href="mailto:privacy@sic-app.com?subject=Delete%20my%20sic.%20account">privacy@sic-app.com</a> from the email address on your account and ask us to delete it. We may need to confirm it's you before we act.</p>
+
+  <h2 id="what-is-deleted">What is deleted</h2>
+  <ul>
+    <li>Your name, login, PayID and settings.</li>
+    <li>The receipt photos you took.</li>
+    <li>Your notifications and sign-in sessions.</li>
+  </ul>
+
+  <h2 id="what-stays">What stays, and why</h2>
+  <p>Expenses and payments belong to the whole group, so they stay and everyone's balances still add up. In each group your name is replaced by "Deleted member 1" (or 2, 3 and so on).</p>
+  <ul>
+    <li>Payments waiting for you to confirm are confirmed by the group's owner or a co-owner instead.</li>
+    <li>Groups you own pass to a co-owner, or to the longest-standing member.</li>
+    <li>Details in a kept record, such as an expense note, can still identify someone.</li>
+  </ul>
+  <p>More in the <a href="/privacy#account-deletion">Privacy Policy</a> and <a href="/terms#account-deletion">Terms of Use</a>.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 <span class="sic">sic<span class="sic-dot">.</span></span> · sharing is caring</span>
+    <span><a href="/">Home</a> · <a href="/help">Help</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a> · <a href="/delete-account">Delete account</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

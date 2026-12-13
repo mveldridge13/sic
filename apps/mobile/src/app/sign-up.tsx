@@ -1,18 +1,48 @@
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { registerSchema } from '@tally/shared';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { View, type TextInputInstance } from 'react-native';
+import { Pressable, View, type TextInputInstance } from 'react-native';
 
 import { AuthShell, SicName } from '@/components/brand';
 import { Button, Card, Field, LinkButton, Notice, Text } from '@/components/ui';
 import { deviceCurrency } from '@/lib/currencies';
+import { PRIVACY_URL, TERMS_URL, TERMS_VERSION, openLegalPage } from '@/lib/legal';
 import { supabase } from '@/lib/supabase';
-import { space } from '@/theme';
+import { space, useColors } from '@/theme';
+
+/** "I'm 18 or older and agree to the Terms of Use and Privacy Policy", with both titles opening the page. */
+function AgreeRow({ agreed, onToggle }: { agreed: boolean; onToggle: () => void }) {
+  const c = useColors();
+  const link = { color: c.focus, fontWeight: '700' as const, textDecorationLine: 'underline' as const };
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: agreed }}
+      accessibilityLabel="I'm 18 or older and agree to the Terms of Use and Privacy Policy"
+      onPress={onToggle}
+      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingVertical: space.xs }}>
+      <MaterialIcons name={agreed ? 'check-box' : 'check-box-outline-blank'} size={24} color={agreed ? c.primary : c.textMuted} />
+      <Text variant="body" style={{ flex: 1 }}>
+        I&apos;m 18 or older and agree to the{' '}
+        <Text variant="body" style={link} onPress={() => openLegalPage(TERMS_URL)} accessibilityRole="link">
+          Terms of Use
+        </Text>{' '}
+        and{' '}
+        <Text variant="body" style={link} onPress={() => openLegalPage(PRIVACY_URL)} accessibilityRole="link">
+          Privacy Policy
+        </Text>
+        .
+      </Text>
+    </Pressable>
+  );
+}
 
 export default function SignUpScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [checkEmail, setCheckEmail] = useState(false);
@@ -42,6 +72,10 @@ export default function SignUpScreen() {
       );
       return;
     }
+    if (!agreed) {
+      setError('Tick the box to confirm you’re 18 or older and agree to the Terms of Use and Privacy Policy.');
+      return;
+    }
     setBusy(true);
     const { data, error: signUpError } = await supabase.auth.signUp({
       email: parsed.data.email,
@@ -51,6 +85,10 @@ export default function SignUpScreen() {
         data: {
           name: parsed.data.name,
           currency: deviceCurrency() ?? undefined,
+          // What they agreed to at sign-up (the box above the button).
+          terms_version: TERMS_VERSION,
+          terms_accepted_at: new Date().toISOString(),
+          age_confirmed: '18+',
         },
       },
     });
@@ -124,6 +162,13 @@ export default function SignUpScreen() {
         returnKeyType="go"
         onSubmitEditing={submit}
         hint={passwordHint}
+      />
+      <AgreeRow
+        agreed={agreed}
+        onToggle={() => {
+          setAgreed((v) => !v);
+          setError(null);
+        }}
       />
       {error ? <Notice>{error}</Notice> : null}
       <Button label="Create account" onPress={submit} loading={busy} />
