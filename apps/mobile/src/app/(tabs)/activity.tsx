@@ -8,7 +8,7 @@ import { CardText, Gutter, HeroScreen, StatRow, TotalPill } from '@/components/d
 import { GroupIcon, Sheet } from '@/components/friendly';
 import { Bouncy, buzz, CountUp } from '@/components/fun';
 import { Bubble } from '@/components/group-visuals';
-import { Card, Notice, Text } from '@/components/ui';
+import { Button, Card, Notice, Text } from '@/components/ui';
 import { useMyId } from '@/lib/auth';
 import { useNameOf, useTallyData } from '@/lib/data';
 import { CATEGORIES, categoryById, categoryOf, type CategoryId } from '@/lib/categories';
@@ -18,6 +18,9 @@ import { dayLabel } from '@/lib/format';
 import { useActivity, type ActivityItem } from '@/store/hooks';
 import { brand, radius, space, type, useColors, type Colors } from '@/theme';
 import { usePullToRefresh } from '@/lib/pull-to-refresh';
+
+/** The feed shows this many months at first, and adds this many each time you tap Show older. */
+const MONTHS_STEP = 3;
 
 type Kind = 'all' | 'expenses' | 'payments' | 'mine';
 
@@ -76,6 +79,44 @@ function GroupTile({
   );
 }
 const KIND_WORDS: Record<Exclude<Kind, 'all'>, string> = { expenses: 'expenses', payments: 'payments', mine: 'items with you in them' };
+
+/** A month's heading in the feed: "November · 64 items". Tap to open or fold the month. */
+function MonthRow({ label, count, open, onPress }: { label: string; count: number; open: boolean; onPress?: () => void }) {
+  const items = `${count} ${count === 1 ? 'item' : 'items'}`;
+  return (
+    <Bouncy
+      scaleTo={0.98}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'header'}
+      accessibilityState={onPress ? { expanded: open } : undefined}
+      accessibilityLabel={`${label}, ${items}${onPress ? `. ${open ? 'Collapse' : 'Expand'}` : ''}`}
+      onPress={() => {
+        if (!onPress) return;
+        buzz.tap();
+        onPress();
+      }}
+      // Dark purple, so a month never looks like one of your own (lavender) expenses.
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        paddingVertical: space.md,
+        paddingHorizontal: space.lg,
+        borderRadius: radius.xl - 6,
+        backgroundColor: brand.deep,
+      }}>
+      <Text variant="heading" color={brand.onDeep} style={{ flex: 1, fontSize: 19, fontWeight: '700' }}>
+        {label}
+      </Text>
+      <View style={{ backgroundColor: brand.tintOnDeep, borderRadius: radius.pill, paddingHorizontal: space.sm + 2, paddingVertical: 2 }}>
+        <Text variant="label" color={brand.onDeep} style={{ fontWeight: '700' }}>
+          {items}
+        </Text>
+      </View>
+      {onPress ? <MaterialIcons name={open ? 'expand-less' : 'expand-more'} size={26} color={brand.onDeep} /> : null}
+    </Bouncy>
+  );
+}
 
 export default function ActivityScreen() {
   const c = useColors();
@@ -156,17 +197,59 @@ export default function ActivityScreen() {
     };
   }, [all, groupId]);
 
-  // Split into day sections, keeping the newest-first order.
-  const sections = useMemo(() => {
-    const out: { label: string; items: ActivityItem[] }[] = [];
-    for (const item of filtered) {
+  // A long history makes a long, slow page, so with no search or filter the feed shows only this
+  // month and the two before it (whole calendar months), and "Show older" adds 3 more at a time.
+  // Searching or filtering looks through everything.
+  const [months, setMonths] = useState(MONTHS_STEP);
+  const windowed = query.trim() === '' && kind === 'all' && groupId === 'all' && categoryFilter === 'all';
+  const shown = useMemo(() => {
+    if (!windowed) return filtered;
+    const now = new Date();
+    const cutoff = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1).toISOString();
+    const n = filtered.findIndex((i) => i.at < cutoff);
+    return n === -1 ? filtered : filtered.slice(0, n);
+  }, [filtered, windowed, months]);
+  const olderCount = filtered.length - shown.length;
+
+  // Split into months, and each month into days, keeping the newest-first order.
+  const monthGroups = useMemo(() => {
+    const now = new Date();
+    const out: { key: string; label: string; count: number; days: { label: string; items: ActivityItem[] }[] }[] = [];
+    for (const item of shown) {
+      const d = new Date(item.at);
+      const key = `${d.getFullYear()}-${d.getMonth()}`;
+      let month = out[out.length - 1];
+      if (month?.key !== key) {
+        month = {
+          key,
+          label: d.toLocaleDateString(undefined, {
+            month: 'long',
+            ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+          }),
+          count: 0,
+          days: [],
+        };
+        out.push(month);
+      }
+      month.count += 1;
       const label = dayLabel(item.at);
-      const last = out[out.length - 1];
-      if (last?.label === label) last.items.push(item);
-      else out.push({ label, items: [item] });
+      const day = month.days[month.days.length - 1];
+      if (day?.label === label) day.items.push(item);
+      else month.days.push({ label, items: [item] });
     }
     return out;
-  }, [filtered]);
+  }, [shown]);
+  // The newest month starts open and earlier months folded into one row each; tap a month to open
+  // or fold it. Searching or filtering opens every month, so no match is tucked away.
+  const [flipped, setFlipped] = useState<ReadonlySet<string>>(new Set());
+  const isOpen = (key: string, index: number) => !windowed || (index === 0) !== flipped.has(key);
+  const flipMonth = (key: string) =>
+    setFlipped((cur) => {
+      const next = new Set(cur);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const hasAny = all.length > 0;
 
@@ -261,7 +344,7 @@ export default function ActivityScreen() {
               <MaterialIcons name="close" size={20} color={c.textMuted} />
             </Pressable>
           </View>
-          {query.trim() && sections.length > 0 ? (
+          {query.trim() && monthGroups.length > 0 ? (
             <Text variant="caption" muted style={{ paddingHorizontal: space.xs }}>
               {filtered.length} {filtered.length === 1 ? 'match' : 'matches'}
             </Text>
@@ -350,9 +433,11 @@ export default function ActivityScreen() {
         </Gutter>
       ) : null}
 
-      {hasAny && sections.length === 0 ? (
+      {hasAny && monthGroups.length === 0 ? (
         <Gutter>
-          {query.trim() ? (
+          {windowed ? (
+            <Empty emoji="🗓️" text={`Nothing in the last ${months} months.`} />
+          ) : query.trim() ? (
             <Card style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.xl }}>
               <Text style={{ fontSize: 40 }}>🔍</Text>
               <Text muted style={{ textAlign: 'center' }}>
@@ -370,28 +455,53 @@ export default function ActivityScreen() {
         </Gutter>
       ) : null}
 
-      {sections.map((s) => (
-        <View key={s.label} style={{ gap: space.sm }}>
-          <Text
-            variant="label"
-            muted
-            style={{
-              paddingHorizontal: space.lg,
-              textTransform: 'uppercase',
-              letterSpacing: 0.6,
-              fontSize: 12,
-            }}>
-            {s.label}
-          </Text>
-          <Gutter>
-            {s.items.map((item, i) => (
-              <Animated.View key={item.id} entering={FadeInDown.delay(Math.min(i, 6) * 35).duration(220)}>
-                <Bubble item={item} showGroup={groupId === 'all'} />
-              </Animated.View>
-            ))}
-          </Gutter>
-        </View>
-      ))}
+      {monthGroups.map((m, index) => {
+        const open = isOpen(m.key, index);
+        return (
+          <View key={m.key} style={{ gap: space.md }}>
+            <Gutter>
+              <MonthRow label={m.label} count={m.count} open={open} onPress={windowed ? () => flipMonth(m.key) : undefined} />
+            </Gutter>
+            {open
+              ? m.days.map((s) => (
+                  <View key={s.label} style={{ gap: space.sm }}>
+                    <Text
+                      variant="label"
+                      muted
+                      style={{
+                        paddingHorizontal: space.lg,
+                        textTransform: 'uppercase',
+                        letterSpacing: 0.6,
+                        fontSize: 12,
+                      }}>
+                      {s.label}
+                    </Text>
+                    <Gutter>
+                      {s.items.map((item, i) => (
+                        <Animated.View key={item.id} entering={FadeInDown.delay(Math.min(i, 6) * 35).duration(220)}>
+                          <Bubble item={item} showGroup={groupId === 'all'} />
+                        </Animated.View>
+                      ))}
+                    </Gutter>
+                  </View>
+                ))
+              : null}
+          </View>
+        );
+      })}
+
+      {olderCount > 0 ? (
+        <Gutter>
+          <Button
+            kind="secondary"
+            label={`Show older (${olderCount} more)`}
+            onPress={() => {
+              buzz.tap();
+              setMonths((m) => m + MONTHS_STEP);
+            }}
+          />
+        </Gutter>
+      ) : null}
 
       {!hasAny ? (
         <Gutter>

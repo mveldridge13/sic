@@ -689,6 +689,33 @@ export type Database = {
           },
         ];
       };
+      pro_accounts: {
+        Row: {
+          since: string;
+          source: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          since?: string;
+          source?: string;
+          user_id: string;
+        };
+        Update: {
+          since?: string;
+          source?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'pro_accounts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;

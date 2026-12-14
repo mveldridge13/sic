@@ -8,25 +8,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '@/components/brand';
 import { Text } from '@/components/ui';
 import { useSyncDeviceCurrency, useSyncTimeZone } from '@/lib/data';
+import { useShowInsights } from '@/lib/pro';
 import { takePendingInvite } from '@/lib/pending-invite';
 import { NAV_RAIL_SIDE, NAV_RAIL_WIDTH, useWidthClass } from '@/lib/layout';
 import { radius, space, useColors } from '@/theme';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
-const TABS: { name: string; href: '/' | '/groups' | '/activity' | '/profile'; label: string; icon: IconName }[] = [
+// Insights is on the web only (a Pro feature, free during the preview): its tab is always
+// registered but only shown there.
+const TABS: { name: string; href: '/' | '/groups' | '/activity' | '/insights' | '/profile'; label: string; icon: IconName; insights?: true }[] = [
   { name: 'index', href: '/', label: 'Home', icon: 'home' },
   { name: 'groups', href: '/groups', label: 'Groups', icon: 'groups' },
   { name: 'activity', href: '/activity', label: 'Activity', icon: 'receipt-long' },
+  { name: 'insights', href: '/insights', label: 'Insights', icon: 'insights', insights: true },
   { name: 'profile', href: '/profile', label: 'Profile', icon: 'account-circle' },
 ];
 
 /** One tab: icon in a pill (filled when selected) with its label underneath. Same look in the bar and the rail. */
-function TabButton(allProps: TabTriggerSlotProps & { icon: IconName; label: string; stacked?: boolean }) {
+function TabButton(allProps: TabTriggerSlotProps & { icon: IconName; label: string; stacked?: boolean; hidden?: boolean }) {
   // The trigger forwards a ref typed for a plain View; this button doesn't need it.
-  const { isFocused, icon, label, ref, stacked, ...props } = allProps;
+  const { isFocused, icon, label, ref, stacked, hidden, ...props } = allProps;
   void ref;
   const c = useColors();
+  if (hidden) return null;
   const pill = c.surfaceAlt;
   const iconOn = c.primary;
   const iconOff = c.textMuted;
@@ -73,12 +78,13 @@ export default function TabsLayout() {
     const token = takePendingInvite();
     if (token) router.push({ pathname: '/invite/[token]', params: { token } });
   }, []);
+  const showInsights = useShowInsights();
   const rail = useWidthClass() === 'expanded';
   const railOnRight = NAV_RAIL_SIDE === 'right';
 
   const triggers = TABS.map((t) => (
     <TabTrigger key={t.name} name={t.name} href={t.href} asChild>
-      <TabButton icon={t.icon} label={t.label} stacked={rail && Platform.OS === 'web'} />
+      <TabButton icon={t.icon} label={t.label} stacked={rail && Platform.OS === 'web'} hidden={t.insights && !showInsights} />
     </TabTrigger>
   ));
 
